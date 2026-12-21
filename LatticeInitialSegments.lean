@@ -1,0 +1,4 @@
+module
+public import LatticeInitialSegments.Table
+public import LatticeInitialSegments.Universal
+public import LatticeInitialSegments.Congruence
