@@ -3,3 +3,5 @@ public import LatticeInitialSegments.Table
 public import LatticeInitialSegments.Universal
 public import LatticeInitialSegments.Congruence
 public import LatticeInitialSegments.Stage
+public import LatticeInitialSegments.Switch
+public import LatticeInitialSegments.Union
