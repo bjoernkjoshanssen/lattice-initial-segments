@@ -10,3 +10,4 @@ public import LatticeInitialSegments.Join
 public import LatticeInitialSegments.Composition
 public import LatticeInitialSegments.PacedSwitch
 public import LatticeInitialSegments.DiagonalSearch
+public import LatticeInitialSegments.StabilitySearch
