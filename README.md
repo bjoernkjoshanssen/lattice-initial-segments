@@ -212,16 +212,49 @@ to partial functions.
   across distinct parents. This stronger finite requirement lets the proof
   handle all parent pairs directly.
 
+### Recursive splitting trees and the computation lemma
+
+* [BoundedChecks.lean](LatticeInitialSegments/BoundedChecks.lean) and
+  [RowSearch.lean](LatticeInitialSegments/RowSearch.lean) implement the
+  finite tests and uniform search. A candidate consists of a positive
+  block length and a list of blocks. The search terminates by
+  `Code.Presentation.splittingLevel`. For a conflict it suffices to test
+  inputs below the length of the first output node.
+* [BlockRecursion.lean](LatticeInitialSegments/BlockRecursion.lean) builds
+  the heights, new schedule and node function by recursion.
+  [SplittingTree.lean](LatticeInitialSegments/SplittingTree.lean) proves
+  the tree laws and all three splitting conditions of Definition 3.13.
+  `Plan.lemma315` applies on a total stable restriction whose initial
+  alphabet stage is positive. `Plan.programs` compiles indices for the
+  schedule, splitting tree and composite without an oracle.
+* [Computation.lean](LatticeInitialSegments/Computation.lean) proves
+  `Tree.Splitting.lemma314` for any composite satisfying the three conditions.
+  For every path G, the functional computes a total Y of the same Turing
+  degree as the k-projection of G. To read Y(n), the forward decoder uses
+  n + 1 projected letters. The reverse decoder uses the composite height
+  at level n + 1 and checks only the defined finite answers. Both decoders
+  work on every path of the given tree.
+* [Alternatives.lean](LatticeInitialSegments/Alternatives.lean) and
+  [Reduction.lean](LatticeInitialSegments/Reduction.lean) prove
+  `LIS.proposition316` and `RestrictionTask.uniform316`. A single search
+  relative to TOT returns a case flag, a stem and delay, and the indices
+  of the restricted tree and its schedule. In the divergence case one
+  input witnesses failure on every branch. In the total case the output
+  includes the least label and indices for the new schedule, splitting
+  tree and composite. The search verifies the proposed principal filter
+  directly. Uniformity here is in the tree and functional indices for a
+  fixed presentation and input schedule.
+
 ## Remaining work
 
 The finite homogeneity maps used in forcing need only be defined on the
 current alphabet. Applying the separate congruence theorem to the limit
 would require global endomorphisms or an additional extension argument.
 
-The remaining steps include uniform search for the finite blocks,
-assembly of the recursive splitting tree, the computation lemma, the
-guessable direct-limit presentation theorem, and the finite injury
-construction of the main theorem.
+The remaining steps include the guessable direct-limit presentation
+theorem, uniform coding across varying presentations and schedules,
+the connection between finite-oracle functionals and arbitrary Turing
+reductions, and the finite injury construction of the main theorem.
 
 ## Build
 

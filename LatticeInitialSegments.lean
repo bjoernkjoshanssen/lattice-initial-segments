@@ -12,3 +12,4 @@ public import LatticeInitialSegments.PacedSwitch
 public import LatticeInitialSegments.DiagonalSearch
 public import LatticeInitialSegments.StabilitySearch
 public import LatticeInitialSegments.SplittingLevel
+public import LatticeInitialSegments.Reduction
