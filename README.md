@@ -7,6 +7,13 @@ For every Turing degree **x** ≥ **0**″ and every Σ⁰₂(**x**)-presentable
 bounded upper semilattice L, there is a degree **g** < **x** with
 L ≅ [**0**, **g**].
 
+**Current milestone.** [InitialSegment.lean](LatticeInitialSegments/InitialSegment.lean)
+proves `LIS.countable_initial_segment` without a prescribed upper bound.
+Every countable bounded upper semilattice is order-isomorphic to the
+full lower cone of a total Turing degree **g** with **0**′ ≰ **g**.
+The bound **g** < **x** in Theorem 1.1 still needs an effective
+implementation of one construction stage.
+
 ## What is proved
 
 The declarations below are in the namespace `LIS.Table`.
@@ -348,19 +355,55 @@ The declarations in this section use the namespace `LIS.Guess`.
   waits for a root long enough to read the requested digit. No modulus
   of stabilization is required.
 
+### Diagonalization across levels and order reflection
+
+* [Records.lean](LatticeInitialSegments/Records.lean) proves that the
+  stack seen at the last execution of requirement n contains the exact
+  final composite for every depth i ≤ n. Injury at i corrects the switch
+  bit while keeping that composite.
+* [DiagonalFactor.lean](LatticeInitialSegments/DiagonalFactor.lean)
+  applies the generalized Lemma 3.6 directly to the tree Q factoring
+  the current composite through the saved one. The separation test
+  uses the images of a and b in the current lattice. The functional
+  acts on the b-projection of Q's output and attempts to compute its
+  a-projection, both in the saved lattice. This avoids composing the
+  functional with two auxiliary reductions.
+* [LabelCompiler.lean](LatticeInitialSegments/LabelCompiler.lean)
+  compiles a projection from a guess and a word naming a label.
+  [FactorCompiler.lean](LatticeInitialSegments/FactorCompiler.lean)
+  recovers Q on legal words by searching for the unique preimage of
+  the current node under the saved tree. `Condition.uniformD` combines
+  these compilers with the functional numbering, providing the five
+  indices for the halting-oracle search by a primitive recursive map.
+* [Requests.lean](LatticeInitialSegments/Requests.lean) schedules
+  every tuple of earlier level, functional and two words. We perform
+  (D) before (N). All subsequent restrictions preserve the failure
+  of the proposed reduction. [Reflection.lean](LatticeInitialSegments/Reflection.lean)
+  proves Lemma 4.4(iii) by first moving both labels to a common level.
+  `Trace.segment` combines order reflection and surjectivity.
+* [InitialSegment.lean](LatticeInitialSegments/InitialSegment.lean)
+  gives a simultaneous run for all four requirements and an unconditional
+  realization for arbitrary countable bounded upper semilattices. The
+  one-element case uses the computable degree. For a nontrivial order,
+  an arbitrary enumeration suffices when no bound is prescribed.
+* [StageIteration.lean](LatticeInitialSegments/StageIteration.lean)
+  proves that a single X-recursive step on valid state descriptions
+  gives an X-recursive sequence of encoded roots. `initial_segment_of_stages`
+  derives the strictly bounded conclusion from `SigmaTwo X L`,
+  TOT ≤ᵀ X and the explicit `EffectiveStages X` hypothesis.
+
 ## Remaining work
 
 The finite homogeneity maps used in forcing need only be defined on the
 current alphabet. Applying the separate congruence theorem to the limit
 would require global endomorphisms or an additional extension argument.
 
-Section 4 still needs (D) for earlier projections and order reflection
-in Lemma 4.4(iii). The current run uses choice for the stage construction.
-The strict bound in `AvoidanceSearch.run` is conditional on the sequence
-of encoded roots being computable in x, assuming TOT ≤ᵀ x. To discharge
-this condition we still need uniform stage operations across varying
-presentations, including the splitting step, and their iteration on
-coded states. The jump-to-normal-form conversion also remains open.
+The remaining construction obligation is `EffectiveStages X` for
+TOT ≤ᵀ X. It requires a coding of valid states, including the saved
+stack and the root, and an X-recursive procedure implementing one
+transition. This includes making the splitting procedure uniform as
+the lattice and schedule vary and combining all the component searches.
+The jump-to-normal-form conversion also remains open.
 
 ## Build
 

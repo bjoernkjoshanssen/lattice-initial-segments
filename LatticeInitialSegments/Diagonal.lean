@@ -33,7 +33,8 @@ theorem Decoder.functional_computes {D : Decoder} {X Y : RealSeq} (h : D.compute
     D.functional.Computes X Y :=
   fun y => (Decoder.realizes h y (Y y)).mpr rfl
 
-variable {L : Type} [Lattice L] [BoundedOrder L] {S D : Space L}
+variable {L : Type} [Lattice L] [BoundedOrder L] {M : Type} [Lattice M] [BoundedOrder M]
+  {S : Space L} {D : Space M} {φ : Map M L}
 
 theorem prefix_get {x y : Word} (e : x <+: y) {i : ℕ} (h : i < x.length) :
     x.getD i 0 = y.getD i 0 := by
@@ -41,7 +42,7 @@ theorem prefix_get {x y : Word} (e : x <+: y) {i : ℕ} (h : i < x.length) :
   simp only [List.getD_eq_getElem?_getD,List.getElem?_append_left h]
 
 namespace Tree
-variable (T : Tree S D (Map.ident L)) (a b : L) (Ψ : Functional)
+variable (T : Tree S D φ) (a b : M) (Ψ : Functional)
 
 def Cert (x : Word) (y : ℕ) : Prop :=
   S.Legal x ∧ y < (T.node x).length ∧
@@ -64,13 +65,13 @@ theorem defeats {x : Word} {y : ℕ} (g : T.Cert a b Ψ x y)
   exact Ψ.persists (e.map _) hm
 
 theorem cert_of_split {p q : ℕ} (hp : S.Legal [p]) (hq : S.Legal [q])
-    (eb : S.tab.rel b p q) (ea : ¬ S.tab.rel a p q) :
+    (eb : S.tab.rel (φ.toFun b) p q) (ea : ¬ S.tab.rel (φ.toFun a) p q) :
     ∃ x y, T.Cert a b Ψ x y := by
   classical
   have sep : D.tab.project a (T.node [p]) ≠ D.tab.project a (T.node [q]) := by
     intro h
     have e := (T.transfer a hp hq).mp h
-    exact ea ((S.tab.rep_eq _ _ _).mp (by simpa [Table.project,Map.ident] using e))
+    exact ea ((S.tab.rep_eq _ _ _).mp (by simpa [Table.project] using e))
   have len := T.lengths hp hq
   obtain ⟨y,hy,ne⟩ : ∃ y < (T.node [p]).length,
       (D.tab.project a (T.node [p])).getD y 0 ≠ (D.tab.project a (T.node [q])).getD y 0 := by
@@ -87,7 +88,7 @@ theorem cert_of_split {p q : ℕ} (hp : S.Legal [p]) (hq : S.Legal [q])
   · obtain ⟨z,hz,found⟩ := h
     have g := S.replace_stem hz hq rfl
     have eq := (T.transfer b hz (show [q] ++ z ∈ S.level ([p] ++ z).length from g)).mpr
-      (by simp [Table.project,Map.ident,(S.tab.rep_eq b p q).mpr eb])
+      (by simp [Table.project,(S.tab.rep_eq (φ.toFun b) p q).mpr eb])
     rw [eq] at found
     have stem := (T.order hq g).mpr (show [q] <+: [q] ++ z from ⟨z,rfl⟩)
     have hyq : y < (T.node [q]).length := len ▸ hy
@@ -105,9 +106,9 @@ namespace Code.Presentation
 variable [Finite L] [Nontrivial L] {d : ℕ} (P : Presentation L d) (c : Schedule)
 
 /-- Every stage separates, so the first source coordinate already suffices. -/
-theorem diagonal (T : Tree (P.alphabet c) D (Map.ident L)) {a b : L}
-    (bad : ¬ a ≤ b) (Ψ : Functional) : ∃ x y, T.Cert a b Ψ x y := by
-  obtain ⟨p,q,h,g⟩ := P.separates_stage (c.stage 0) a b bad
+theorem diagonal_map (T : Tree (P.alphabet c) D φ) {a b : M}
+    (bad : ¬ φ.toFun a ≤ φ.toFun b) (Ψ : Functional) : ∃ x y, T.Cert a b Ψ x y := by
+  obtain ⟨p,q,h,g⟩ := P.separates_stage (c.stage 0) _ _ bad
   have legal (i : Fin (size (P.seq (c.stage 0)))) : (P.alphabet c).Legal [i.val] := by
     apply ((P.alphabet c).legal_iff _).mpr
     intro j hj
@@ -115,8 +116,12 @@ theorem diagonal (T : Tree (P.alphabet c) D (Map.ident L)) {a b : L}
     subst j
     exact i.isLt
   let f := P.intoUnion (c.stage 0)
-  exact T.cert_of_split a b Ψ (legal p) (legal q) ((f.exact_rel b p q).mpr h)
-    (fun e => g ((f.exact_rel a p q).mp e))
+  exact T.cert_of_split a b Ψ (legal p) (legal q) ((f.exact_rel (φ.toFun b) p q).mpr h)
+    (fun e => g ((f.exact_rel (φ.toFun a) p q).mp e))
+
+theorem diagonal {A : Space L} (T : Tree (P.alphabet c) A (Map.ident L)) {a b : L}
+    (bad : ¬ a ≤ b) (Ψ : Functional) : ∃ x y, T.Cert a b Ψ x y :=
+  P.diagonal_map c T (a := a) (b := b) bad Ψ
 
 end Code.Presentation
 end LIS
