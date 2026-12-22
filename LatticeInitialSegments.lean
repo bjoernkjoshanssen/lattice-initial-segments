@@ -20,3 +20,4 @@ public import LatticeInitialSegments.StageIteration
 public import LatticeInitialSegments.RepairAction
 public import LatticeInitialSegments.EffectiveStages
 public import LatticeInitialSegments.DegreeStatement
+public import LatticeInitialSegments.IntervalPresentation
