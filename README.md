@@ -285,6 +285,36 @@ The declarations in this section use the namespace `LIS.Guess`.
   implements the bounded scan for the first failed guess and the phase
   changes. `final_requirement` applies the theorem to this scheduler.
 
+### Trees along the true path and Lemma 4.4
+
+* [Conditions.lean](LatticeInitialSegments/Conditions.lean) stores the
+  composite tree down to level zero. `E.Refines F` means that F factors
+  through E via a tree for the transition between their labels. On injury,
+  the saved tree has a unique legal input mapping to the current root.
+  Restricting there before switching to the corrected guess preserves
+  the entire committed word.
+* [TreeRun.lean](LatticeInitialSegments/TreeRun.lean) constructs runs with
+  saved trees for any admissible requirement. [Settled.lean](LatticeInitialSegments/Settled.lean)
+  proves Lemma 4.2 and unbounded root length. At positive depth we take
+  the composite immediately **after** the final requirement at that depth.
+  All subsequent conditions factor through it.
+* [Fusion.lean](LatticeInitialSegments/Fusion.lean) proves branch closure
+  from arbitrarily long image nodes by taking their ancestors. The root
+  union g has a unique preimage G at every stabilized level. `Trace.factor_G`
+  gives (4.1) for any two ordered levels with this choice of composites.
+* [DegreeMap.lean](LatticeInitialSegments/DegreeMap.lean) proves Lemma
+  4.4(i)–(ii). The projected degrees commute with every transition, send
+  top to the degree of g and bottom to the degree of the zero function,
+  and induce a monotone map on the quotient. `TotalDegree` restricts
+  Mathlib's degree order to degrees represented by total functions.
+* [Capture.lean](LatticeInitialSegments/Capture.lean) uses Proposition 3.16
+  for (S) and a proper extension for (E). [Avoidance.lean](LatticeInitialSegments/Avoidance.lean)
+  includes (N) for any fixed noncomputable K. In `avoidance_run` every
+  finite-oracle functional fails to compute K from g, and every total
+  output on g has degree in the range. The proof enumerates functionals
+  by classical choice. `range_below` states explicitly the additional
+  representation hypothesis needed to obtain the full lower cone.
+
 ## Remaining work
 
 The finite homogeneity maps used in forcing need only be defined on the
@@ -294,9 +324,10 @@ would require global endomorphisms or an additional extension argument.
 The remaining steps include uniform coding across varying presentations
 and schedules, the connection between finite-oracle functionals and
 arbitrary Turing reductions, and the jump-to-normal-form conversion.
-Section 4 still needs the tree and requirement operations attached to
-the scheduler, their oracle bounds, monotonicity of the roots, the limit
-branches, and the verification of the initial segment and strict bound.
+Section 4 still needs (D) for the earlier projections and order reflection
+in Lemma 4.4(iii). The run uses classical choices. Proving the oracle
+bound for an effective run and combining it with avoidance for the
+strict upper bound remain open here.
 
 ## Build
 
