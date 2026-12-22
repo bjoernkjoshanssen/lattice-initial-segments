@@ -11,8 +11,10 @@ L ≅ [**0**, **g**].
 proves `LIS.countable_initial_segment` without a prescribed upper bound.
 Every countable bounded upper semilattice is order-isomorphic to the
 full lower cone of a total Turing degree **g** with **0**′ ≰ **g**.
-The bound **g** < **x** in Theorem 1.1 still needs an effective
-implementation of one construction stage.
+For the prescribed bound **x**, [RequirementAction.lean](LatticeInitialSegments/RequirementAction.lean)
+now gives a single **x**-recursive procedure for (D), (N), (S) and (E)
+on valid inputs whenever TOT ≤ᵀ **x**. The scheduler still needs to
+select and assemble the correct inputs at each stage.
 
 ## What is proved
 
@@ -392,6 +394,34 @@ The declarations in this section use the namespace `LIS.Guess`.
   derives the strictly bounded conclusion from `SigmaTwo X L`,
   TOT ≤ᵀ X and the explicit `EffectiveStages X` hypothesis.
 
+### Computing the refinements
+
+* [ProgramSearch.lean](LatticeInitialSegments/ProgramSearch.lean) searches
+  with TOT for an ordinary total program and finite auxiliary data passing
+  a family of ∀∃ tests. Totality is checked separately so that a partial
+  candidate cannot evade a test.
+* [SplitCertificate.lean](LatticeInitialSegments/SplitCertificate.lean)
+  specifies a schedule and factor tree by tests on finite words. Each
+  candidate must preserve agreement at every label. It must also give
+  either one fixed input of divergence throughout the tree or a label
+  whose agreement relation coincides with absence of splitting at equal
+  lengths, with convergence up to the level.
+  [SplitExistence.lean](LatticeInitialSegments/SplitExistence.lean)
+  supplies a candidate using the fixed-lattice construction.
+  [SplitLaws.lean](LatticeInitialSegments/SplitLaws.lean) proves soundness.
+  [SplitCompiler.lean](LatticeInitialSegments/SplitCompiler.lean)
+  proves `Split.uniformSE` across varying guesses and schedules.
+* [RequirementAction.lean](LatticeInitialSegments/RequirementAction.lean)
+  proves `Execute.requirements`. Given the current condition and the
+  requested saved condition, it returns ordinary program indices for the
+  widths, nodes and schedule of the refinement. The diagonal search is
+  run only when applicable.
+* [SwitchCompiler.lean](LatticeInitialSegments/SwitchCompiler.lean)
+  compiles the switch for either guess bit.
+  [RepairAction.lean](LatticeInitialSegments/RepairAction.lean)
+  finds the preimage of the current root in the saved tree, restricts
+  there and compiles the corrected switch.
+
 ## Remaining work
 
 The finite homogeneity maps used in forcing need only be defined on the
@@ -401,8 +431,9 @@ would require global endomorphisms or an additional extension argument.
 The remaining construction obligation is `EffectiveStages X` for
 TOT ≤ᵀ X. It requires a coding of valid states, including the saved
 stack and the root, and an X-recursive procedure implementing one
-transition. This includes making the splitting procedure uniform as
-the lattice and schedule vary and combining all the component searches.
+transition. The scheduler must locate the first failed guess using
+the presentation test, dispatch to repair, switch or requirement execution,
+and update the stack and root while preserving the state invariant.
 The jump-to-normal-form conversion also remains open.
 
 ## Build
