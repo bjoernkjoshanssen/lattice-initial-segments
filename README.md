@@ -1,20 +1,27 @@
 # Lattice initial segments of the Turing degrees
 
-Lean 4 formalization in progress of Bjørn Kjos-Hanssen's *Lattice initial
-segments of the Turing degrees*. The goal is Theorem 1.1.
+Lean 4 formalization of the construction in Bjørn Kjos-Hanssen's *Lattice initial
+segments of the Turing degrees*. Theorem 1.1 (restated as Theorem 4.1) says
 
 For every Turing degree **x** ≥ **0**″ and every Σ⁰₂(**x**)-presentable
 bounded upper semilattice L, there is a degree **g** < **x** with
 L ≅ [**0**, **g**].
 
-**Current milestone.** [InitialSegment.lean](LatticeInitialSegments/InitialSegment.lean)
-proves `LIS.countable_initial_segment` without a prescribed upper bound.
-Every countable bounded upper semilattice is order-isomorphic to the
-full lower cone of a total Turing degree **g** with **0**′ ≰ **g**.
-For the prescribed bound **x**, [RequirementAction.lean](LatticeInitialSegments/RequirementAction.lean)
-now gives a single **x**-recursive procedure for (D), (N), (S) and (E)
-on valid inputs whenever TOT ≤ᵀ **x**. The scheduler still needs to
-select and assemble the correct inputs at each stage.
+**Current milestone.** [EffectiveStages.lean](LatticeInitialSegments/EffectiveStages.lean)
+proves the prescribed-bound theorem in relative Σ⁰₂ normal form.
+
+```lean
+theorem initial_segment {X : RealSeq} {L : Type} [SemilatticeSup L] [BoundedOrder L]
+    (low : oracle tot ≤ᵀ oracle X) (S : SigmaTwo X L) :
+    ∃ G, degree G < degree X ∧ Nonempty (L ≃o Set.Iic (degree G))
+```
+
+The full name is `LIS.Guess.initial_segment`. The same oracle X computes
+the totality set and decides the matrices in the ∃∀ formulas for the
+order and join graph on names. The conclusion covers every total Turing
+degree below or equal to the degree of G. There is no additional hypothesis
+on the effectiveness of the construction. The connection to the paper's
+jump-based conventions is described under Remaining work.
 
 ## What is proved
 
@@ -422,19 +429,35 @@ The declarations in this section use the namespace `LIS.Guess`.
   finds the preimage of the current root in the saved tree, restricts
   there and compiles the corrected switch.
 
+### Implementing a stage
+
+* [StageControl.lean](LatticeInitialSegments/StageControl.lean) bounds the
+  test queries for all prefixes at a given stage. Using the answers from X,
+  it computes the index of the first failed positive guess, or the stack
+  length if none failed, and the prospective switch bit.
+* [StageStack.lean](LatticeInitialSegments/StageStack.lean) relates the
+  stack of ordinary program indices to the saved conditions. It proves
+  cleanliness before the first failure.
+* [StageBranches.lean](LatticeInitialSegments/StageBranches.lean) verifies
+  all three branches against `Step`. A repair preserves the saved composite
+  at the corrected depth. In the requirement phase the requested depth is
+  always available.
+* [EffectiveStages.lean](LatticeInitialSegments/EffectiveStages.lean)
+  dispatches to the selected branch and computes the root of the resulting
+  tree. This proves `effectiveStages` from TOT ≤ᵀ X and discharges the last
+  construction hypothesis of `initial_segment_of_stages`.
+
 ## Remaining work
 
 The finite homogeneity maps used in forcing need only be defined on the
 current alphabet. Applying the separate congruence theorem to the limit
 would require global endomorphisms or an additional extension argument.
 
-The remaining construction obligation is `EffectiveStages X` for
-TOT ≤ᵀ X. It requires a coding of valid states, including the saved
-stack and the root, and an X-recursive procedure implementing one
-transition. The scheduler must locate the first failed guess using
-the presentation test, dispatch to repair, switch or requirement execution,
-and update the stack and root while preserving the state invariant.
-The jump-to-normal-form conversion also remains open.
+To state the result directly using Definition 2.30, formalize the
+conversion from an X′-c.e. preorder and an X′-computable join to the
+two relative Σ⁰₂ formulas in `SigmaTwo`. The lower bound on X uses
+the totality set of ordinary programs. Its equivalence in degree with
+the iterated halting jump 0″ also remains to be formalized.
 
 ## Build
 

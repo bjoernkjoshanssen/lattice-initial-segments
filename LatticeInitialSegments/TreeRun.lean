@@ -17,10 +17,10 @@ structure Fits (w : History) (E : Condition) : Prop where
   previous : ∀ v j F, Saved w v j F → F.o = bits v ∧ F.Refines E ∧
     ∀ p k G, Saved v p k G → G.Refines F
 
-private theorem shorter {v w : History} {j : Bool} {F : Condition}
+theorem shorter {v w : History} {j : Bool} {F : Condition}
     (h : Saved w v j F) : v <+: w := (List.prefix_append _ _).trans h
 
-private theorem split_last {v w : History} {j k : Bool} {F G : Condition}
+theorem split_last {v w : History} {j k : Bool} {F G : Condition}
     (h : Saved (w ++ [(k,G)]) v j F) :
     Saved w v j F ∨ (v = w ∧ j = k ∧ F = G) := by
   have le := h.length_le
@@ -84,7 +84,7 @@ def Record (x y : State) :=
   ∀ v E, (v = x.stack ∧ x.phase = false ∧ E = x.current ∨ ∃ j, Saved x.stack v j E) →
     v <+: y.stack → ∃ j, Saved y.stack v j E
 
-private theorem record_injury {x y : State} {u : History} {F : Condition}
+theorem record_injury {x y : State} {u : History} {F : Condition}
     (p : Saved x.stack u true F) (eq : y.stack = u ++ [(false,F)]) : Record x y := by
   intro v E old new
   rw [eq] at new ⊢
@@ -120,7 +120,7 @@ structure Step (R : Test) (req : Requirement) (s : ℕ) (x y : State) : Prop whe
   keep : ∀ n E, Anchor n E x → n ≤ y.stack.length →
     (∀ v j F, Saved x.stack v j F → v.length < n → Saved y.stack v j F) → Anchor n E y
 
-private theorem push_anchor {n : ℕ} {E F G : Condition} {j : Bool} {w : History}
+theorem push_anchor {n : ℕ} {E F G : Condition} {j : Bool} {w : History}
     (g : F.Refines G) (a : E.Refines F)
     (h : ∀ v k H, Saved w v k H → n ≤ v.length → E.Refines H)
     {y : State} (stack : y.stack = w ++ [(j,F)]) (cur : y.current = G) :
