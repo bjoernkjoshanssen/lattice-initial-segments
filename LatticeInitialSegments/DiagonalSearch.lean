@@ -14,11 +14,15 @@ structure Task where
   L : Type
   [lat : Lattice L]
   [ord : BoundedOrder L]
+  M : Type
+  [latM : Lattice M]
+  [ordM : BoundedOrder M]
+  φ : Map M L
   src : Space L
-  dst : Space L
-  T : Tree src dst (Map.ident L)
-  a : L
-  b : L
+  dst : Space M
+  T : Tree src dst φ
+  a : M
+  b : M
   Ψ : Functional
   ix : Description
   levels : Index ix.1 src.level
@@ -27,7 +31,7 @@ structure Task where
   right : Index ix.2.2.2.1 (dst.tab.project b)
   functional : Index ix.2.2.2.2 Ψ.eval
 
-attribute [local instance] Task.lat Task.ord
+attribute [local instance] Task.lat Task.ord Task.latM Task.ordM
 
 def word (n : ℕ) := (decode (α := Word) n).getD []
 def stem (n : ℕ) := word (Code.size n)
@@ -122,8 +126,9 @@ theorem uniform :
   obtain ⟨n,hn,e⟩ := spec i ex
   exact ⟨n,hn,(test_spec _ _).mp e⟩
 
-theorem descriptions {L : Type} [Lattice L] [BoundedOrder L] {S D : Space L}
-    (T : Tree S D (Map.ident L)) (a b : L) (Ψ : Functional) :
+theorem descriptions {L : Type} [Lattice L] [BoundedOrder L]
+    {M : Type} [Lattice M] [BoundedOrder M] {S : Space L} {D : Space M} {φ : Map M L}
+    (T : Tree S D φ) (a b : M) (Ψ : Functional) :
     ∃ z : Description, Index z.1 S.level ∧ Index z.2.1 T.node ∧
       Index z.2.2.1 (D.tab.project a) ∧ Index z.2.2.2.1 (D.tab.project b) ∧
       Index z.2.2.2.2 Ψ.eval := by
@@ -152,7 +157,7 @@ theorem lemma36 :
   refine ⟨search,h,?_⟩
   intro L _ _ _ _ d P c D T a b bad Ψ z l t u v f
   let i : Task := {
-    L := L, src := P.alphabet c, dst := D, T := T, a := a, b := b, Ψ := Ψ, ix := z,
+    L := L, M := L, φ := Map.ident L, src := P.alphabet c, dst := D, T := T, a := a, b := b, Ψ := Ψ, ix := z,
     levels := l, nodes := t, left := u, right := v, functional := f }
   obtain ⟨n,hn,e⟩ := spec i (P.diagonal c T bad Ψ)
   exact ⟨n,hn,e.1,fun _ g => T.defeats a b Ψ e g⟩

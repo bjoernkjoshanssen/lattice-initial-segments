@@ -67,14 +67,14 @@ theorem models_pr : Primrec models := by
     (z.1.1+1,advance z.1.1 z.2 z.1.2)) Primrec.id (.const (0,[[0]]))
     ((Primrec.succ.comp (.comp .fst (.comp .fst .snd))).pair (adv.comp .snd)))
 
-private theorem belowPR {o : X → Node} {x y : X → Word}
+theorem belowPR {o : X → Node} {x y : X → Word}
     (ho : Primrec o) (hx : Primrec x) (hy : Primrec y) :
     PrimrecPred (fun z => Below (o z) (x z) (y z)) := by
   have holds : PrimrecRel Holds := memPR.forall_mem_list
   exact each (r := fun z m => Holds (y z) m → Holds (x z) m) (models_pr.comp ho)
     (imp (holds.comp (hy.comp .snd) .fst) (holds.comp (hx.comp .snd) .fst))
 
-private theorem smallPR {o : X → Node} {x : X → Word}
+theorem smallPR {o : X → Node} {x : X → Word}
     (ho : Primrec o) (hx : Primrec x) : PrimrecPred (fun z => Small (o z) (x z)) :=
   each (r := fun z a => a < (o z).length + 2) hx
     (Primrec.nat_lt.comp .fst (Primrec.nat_add.comp

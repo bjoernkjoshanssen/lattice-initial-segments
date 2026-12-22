@@ -16,3 +16,4 @@ public import LatticeInitialSegments.Reduction
 public import LatticeInitialSegments.DirectLimit
 public import LatticeInitialSegments.Avoidance
 public import LatticeInitialSegments.NumberedRun
+public import LatticeInitialSegments.StageIteration

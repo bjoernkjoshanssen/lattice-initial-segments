@@ -78,11 +78,45 @@ def Admissible (req : Requirement) :=
   ∀ w E, Fits w E → ∃ F, F.o = E.o ∧ E.Refines F ∧
     E.root.length < F.root.length ∧ req w E F
 
+/-- At a switch the old composite is saved. Correcting the bit at that
+depth retains the same composite. -/
+def Record (x y : State) :=
+  ∀ v E, (v = x.stack ∧ x.phase = false ∧ E = x.current ∨ ∃ j, Saved x.stack v j E) →
+    v <+: y.stack → ∃ j, Saved y.stack v j E
+
+private theorem record_injury {x y : State} {u : History} {F : Condition}
+    (p : Saved x.stack u true F) (eq : y.stack = u ++ [(false,F)]) : Record x y := by
+  intro v E old new
+  rw [eq] at new ⊢
+  have before : v <+: x.stack := by
+    rcases old with ⟨rfl,_,_⟩|⟨_,h⟩
+    · exact List.prefix_refl _
+    · exact shorter h
+  have l : v.length ≤ u.length := by
+    by_contra bad
+    have g := new.eq_of_length_le (by simp; omega)
+    rw [g] at before
+    have e := List.prefix_or_prefix_of_prefix before p
+    rcases e with e|e <;> simp at e
+  rcases old with ⟨rfl,_,_⟩|⟨j,h⟩
+  · have a := p.length_le
+    simp only [List.length_append,List.length_singleton] at a
+    omega
+  have a : Saved (u ++ [(true,F)]) v j E := by
+    rcases List.prefix_or_prefix_of_prefix h p with b|b
+    · exact b
+    · rw [b.eq_of_length_le (by simp [l])]
+      exact List.prefix_refl _
+  rcases split_last a with b|⟨rfl,rfl,rfl⟩
+  · exact ⟨j,List.IsPrefix.trans b (List.prefix_append _ _)⟩
+  · exact ⟨false,List.prefix_refl _⟩
+
 structure Step (R : Test) (req : Requirement) (s : ℕ) (x y : State) : Prop where
   transition : Transition R s x.stack x.phase y.stack y.phase
   roots : x.current.root <+: y.current.root
   execute : x.phase = true → y.phase = false →
     req x.stack x.current y.current ∧ x.current.root.length < y.current.root.length
+  record : Record x y
   keep : ∀ n E, Anchor n E x → n ≤ y.stack.length →
     (∀ v j F, Saved x.stack v j F → v.length < n → Saved y.stack v j F) → Anchor n E y
 
@@ -112,16 +146,20 @@ theorem step_exists (test : Node → ℕ → Bool) {req : Requirement} (ok : Adm
       let y : State := ⟨x.stack ++ [(j,x.current)],true,x.current.switch j,
         x.fits.push (j := j) rfl g⟩
       refine ⟨y,.inr (.inl ⟨cl,f,j,x.current,check_iff _ _ _,rfl,rfl⟩),g.roots,
-        by simp [f],fun n E a _ _ => ?_⟩
+        by simp [f],?_,fun n E a _ _ => ?_⟩
+      · rintro v E (⟨rfl,_,rfl⟩|⟨k,h⟩) _
+        · exact ⟨j,List.prefix_refl _⟩
+        · exact ⟨k,List.IsPrefix.trans h (List.prefix_append _ _)⟩
       exact push_anchor (j := j) g a.1 a.2 rfl rfl
     | true =>
       obtain ⟨F,e,g,l,q⟩ := ok _ _ x.fits
       exact ⟨⟨x.stack,false,F,x.fits.strengthen e g⟩,.inr (.inr ⟨cl,f,rfl,rfl⟩),
-        g.roots,fun _ _ => ⟨q,l⟩,fun _ _ a _ _ => ⟨a.1.trans g,a.2⟩⟩
+        g.roots,fun _ _ => ⟨q,l⟩,fun _ _ h _ => h.resolve_left (by simp [f]),
+        fun _ _ a _ _ => ⟨a.1.trans g,a.2⟩⟩
   · have save : Saved x.stack v true F := p
     obtain ⟨G,e,g,r⟩ := repair (x.fits.previous _ _ _ save).2.1
     let y : State := ⟨v ++ [(false,F)],true,G,(x.fits.pop save).push e g⟩
-    refine ⟨y,.inl ⟨v,F,F,save,cl,bad,rfl,rfl⟩,r,by simp [y],?_⟩
+    refine ⟨y,.inl ⟨v,F,F,save,cl,bad,rfl,rfl⟩,r,by simp [y],record_injury save rfl,?_⟩
     intro n E a _ same
     have le : n ≤ v.length := by
       by_contra ng
