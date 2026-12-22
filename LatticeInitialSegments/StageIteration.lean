@@ -60,7 +60,7 @@ theorem roots : oracle (fun t => encode (P.trace.word t)) ≤ᵀ oracle X := by
 
 end Implementation
 
-/-- The outstanding stage construction for a fixed oracle. -/
+/-- The stage construction required for a fixed oracle. -/
 def EffectiveStages (X : RealSeq) :=
   ∀ test : Node → ℕ → Bool, Relative X (fun z : Node × ℕ => test z.1 z.2 = true) →
     ∃ s g, RecursiveIn {oracle halts} s ∧ Diagonal.Procedure s ∧
