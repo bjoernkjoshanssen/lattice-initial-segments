@@ -8,3 +8,5 @@ public import LatticeInitialSegments.Union
 public import LatticeInitialSegments.Compiler
 public import LatticeInitialSegments.Join
 public import LatticeInitialSegments.Composition
+public import LatticeInitialSegments.PacedSwitch
+public import LatticeInitialSegments.DiagonalSearch
