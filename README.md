@@ -1,27 +1,54 @@
 # Lattice initial segments of the Turing degrees
 
-Lean 4 formalization of the construction in Bjørn Kjos-Hanssen's *Lattice initial
-segments of the Turing degrees*. Theorem 1.1 (restated as Theorem 4.1) says
+This repository proves Theorem 1.1 (restated as Theorem 4.1) of
+Bjørn Kjos-Hanssen's *Lattice initial segments of the Turing degrees* in Lean 4.
 
-For every Turing degree **x** ≥ **0**″ and every Σ⁰₂(**x**)-presentable
-bounded upper semilattice L, there is a degree **g** < **x** with
-L ≅ [**0**, **g**].
+**For every Turing degree x ≥ 0″ and every Σ⁰₂(x)-presentable bounded
+upper semilattice L, there is a degree g < x with L ≅ [0, g].**
 
-**Current milestone.** [EffectiveStages.lean](LatticeInitialSegments/EffectiveStages.lean)
-proves the prescribed-bound theorem in relative Σ⁰₂ normal form.
+The main result is [`LIS.lattice_initial_segments`](LatticeInitialSegments/DegreeStatement.lean).
+Here L is a type with `SemilatticeSup` and `BoundedOrder` instances.
 
 ```lean
-theorem initial_segment {X : RealSeq} {L : Type} [SemilatticeSup L] [BoundedOrder L]
-    (low : oracle tot ≤ᵀ oracle X) (S : SigmaTwo X L) :
-    ∃ G, degree G < degree X ∧ Nonempty (L ≃o Set.Iic (degree G))
+theorem lattice_initial_segments {x : TotalDegree}
+    (low : degreeJump (degreeJump (degree zero)) ≤ x)
+    (S : SigmaTwoPresentable x L) :
+    ∃ g : TotalDegree, g < x ∧ Nonempty (L ≃o Set.Iic g)
 ```
 
-The full name is `LIS.Guess.initial_segment`. The same oracle X computes
-the totality set and decides the matrices in the ∃∀ formulas for the
-order and join graph on names. The conclusion covers every total Turing
-degree below or equal to the degree of G. There is no additional hypothesis
-on the effectiveness of the construction. The connection to the paper's
-jump-based conventions is described under Remaining work.
+`TotalDegree` restricts Mathlib's ambient order to Turing degrees of total
+oracles. Thus `Set.Iic g` is the entire initial segment [0, g].
+The jump is the halting problem for the numbered oracle machines.
+The presentation uses Definition 2.30. A surjection from names onto L
+encodes the quotient, with mutual comparison exactly equality of values.
+
+### Jump and presentation results
+
+* [RelativeJump.lean](LatticeInitialSegments/RelativeJump.lean) proves
+  that every domain of an X-recursive partial function reduces to X′ by
+  fixing a machine index. Both the jump and TOT use zero for yes.
+* [RelativePost.lean](LatticeInitialSegments/RelativePost.lean) proves
+  `LIS.Post.relative_post`, the equivalence of being c.e. in X′ and
+  having an ∃∀ definition with an X-recursive matrix. For the forward
+  implication the witness specifies an oracle use and a stage. A finite
+  prefix of the approximation to X′ eventually stabilizes, so success
+  at every later stage is equivalent to a genuine halting computation
+  for some such witness.
+* [TotalityDegree.lean](LatticeInitialSegments/TotalityDegree.lean)
+  proves `LIS.Post.tot_degree`, deg(TOT) = 0″. The proof includes a
+  primitive recursive many-one reduction of every Σ⁰₂ predicate to
+  non-totality.
+* [JumpGraph.lean](LatticeInitialSegments/JumpGraph.lean) recovers a
+  total function from its c.e. graph by searching simultaneously over
+  output values and simulation stages.
+  [JumpPresentation.lean](LatticeInitialSegments/JumpPresentation.lean)
+  proves `LIS.Guess.presentation_iff`. An X′-c.e. preorder and an
+  X′-computable join give exactly the relative Σ⁰₂ normal form used
+  in the construction. Both translations preserve the naming map and
+  the join on names. `LIS.theorem11` gives the conclusion for a fixed X.
+* [DegreeStatement.lean](LatticeInitialSegments/DegreeStatement.lean)
+  proves jump monotonicity and independence from the representative
+  of **x**, then derives the degree-level statement above.
 
 ## What is proved
 
@@ -291,8 +318,8 @@ The declarations in this section use the namespace `LIS.Guess`.
   gives a surjective naming, a join on names, and X-recursive matrices
   for the order and the graph of that join. `normal` handles repeated names
   and renumbers the bounds. [DirectLimit.lean](LatticeInitialSegments/DirectLimit.lean)
-  combines these results in `proposition234`. Conversion from the paper's
-  jump-based Definition 2.30 to these normal forms remains separate.
+  combines these results in `proposition234`. The jump-based inputs
+  for these normal forms are supplied by `JumpPresentation.normal`.
 * [FiniteInjury.lean](LatticeInitialSegments/FiniteInjury.lean) proves
   Lemma 4.3 for every run obeying the three transition rules. A switch
   stores a bit and arbitrary data. After the final switch at level n the
@@ -447,17 +474,11 @@ The declarations in this section use the namespace `LIS.Guess`.
   tree. This proves `effectiveStages` from TOT ≤ᵀ X and discharges the last
   construction hypothesis of `initial_segment_of_stages`.
 
-## Remaining work
+## Separate question about the limit algebra
 
 The finite homogeneity maps used in forcing need only be defined on the
 current alphabet. Applying the separate congruence theorem to the limit
 would require global endomorphisms or an additional extension argument.
-
-To state the result directly using Definition 2.30, formalize the
-conversion from an X′-c.e. preorder and an X′-computable join to the
-two relative Σ⁰₂ formulas in `SigmaTwo`. The lower bound on X uses
-the totality set of ordinary programs. Its equivalence in degree with
-the iterated halting jump 0″ also remains to be formalized.
 
 ## Build
 
