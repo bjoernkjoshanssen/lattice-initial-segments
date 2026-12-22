@@ -46,23 +46,94 @@ The declarations below are in the namespace `LIS.Table`.
   embeds the old table.
 * [Stage.lean](LatticeInitialSegments/Stage.lean) proves `interpolation`
   for all requests from the old table simultaneously. Then `finiteStage`
-  adds universality for a prescribed finite alphabet. The proofs give
-  existence of finite witnesses. Uniform recursiveness is still to be proved.
+  adds universality for a prescribed finite alphabet.
+
+## Uniformly recursive tables
+
+The declarations in this section are in `LIS.Code`. For any nontrivial finite
+bounded lattice, `present` gives a numbering and a description d consisting of
+the size, bottom and top labels, and the join and meet matrices. A stage
+code pairs the alphabet size with the array of equivalence relations.
+
+* [Codes.lean](LatticeInitialSegments/Codes.lean) and
+  [Verifier.lean](LatticeInitialSegments/Verifier.lean) define the finite
+  tests and prove `start_pr` and `step_pr` using Mathlib's `PrimrecPred`.
+  A certificate includes a bound on the codes of the witness maps.
+* [Search.lean](LatticeInitialSegments/Search.lean) proves
+  `run_partrec : Partrec₂ run`. A single program searches for a separating
+  seed, then iterates least-witness search. Stage n + 1 handles all the
+  interpolation requests from stage n. It also embeds the table with code
+  n if that code is valid, so every finite pullback gets a turn.
+* [Presentation.lean](LatticeInitialSegments/Presentation.lean) and
+  [Completeness.lean](LatticeInitialSegments/Completeness.lean) show that
+  good certificates always exist. A permutation of the new alphabet keeps
+  every old letter at its original index.
+* [Sequence.lean](LatticeInitialSegments/Sequence.lean) proves `run_total`
+  on valid lattice inputs, `Presentation.seq_computable` for the resulting
+  sequence, and `Presentation.interpolates` for T3 and T4. The embedding
+  between successive stages is literal inclusion of initial intervals.
+* [Union.lean](LatticeInitialSegments/Union.lean) constructs a table on ℕ
+  with T1 and T2. Every stage has at least two letters. The uniform program
+  `query` reads agreement on any two letters by going to a large enough
+  stage. See `query_partrec`, `Presentation.query_spec` and
+  `Presentation.decidable_agreement`.
+* [Switch.lean](LatticeInitialSegments/Switch.lean) proves the effective
+  finite alternative T5′. For a bounded join map φ from L to M and a finite
+  stage of M, `switch_computable` and `switch_spec` give a stage of L and an
+  injection preserving and reflecting agreement after reindexing by φ.
+  The uniform program `seek` takes a target description, source table code
+  and label map code. Its correctness does not assume φ is injective.
+
+These are computability proofs using Mathlib's partial recursive functions.
+Invalid descriptions carry no termination guarantee. The searches are
+intended for existence proofs and may be prohibitively slow to evaluate.
+
+## Trees and projections
+
+The main theorem of [Transfer.lean](LatticeInitialSegments/Transfer.lean)
+is `LIS.Tree.projection_equiv` (Lemma 3.5). For every branch X of a φ-tree T
+and every target label k, the k-projection of T[X] is Turing equivalent to
+the φ(k)-projection of X. At the top label this gives `Tree.image_equiv`.
+Both use Mathlib's `TuringEquivalent` on total numerical functions lifted
+to partial functions.
+
+* [Projection.lean](LatticeInitialSegments/Projection.lean) uses the least
+  representative in the global table. It is no larger than the input letter,
+  so it is also the least representative in any stage containing that letter.
+  [Join.lean](LatticeInitialSegments/Join.lean) proves the join law of Lemma 3.2.
+  Pointwise natural pairing realizes the degree join by `paired_lub`.
+* [Trees.lean](LatticeInitialSegments/Trees.lean) enumerates each level of
+  the legal source words and proves that the image of a branch has the
+  prescribed initial segments. The tree is a total computable word map
+  subject to the tree laws on legal words. Positive computable widths suffice
+  for transfer. [Composition.lean](LatticeInitialSegments/Composition.lean)
+  proves identity and composition, including Lemma 3.4(ii).
+* To answer query n, both decoders enumerate level n+1. The forward
+  decoder reads n+1 letters and the reverse decoder reads the height of
+  that level. A matching row exists because the true branch supplies one.
+  Agreement preservation and reflection make the answer independent of
+  the chosen row. [Oracle.lean](LatticeInitialSegments/Oracle.lean) proves
+  that computable prefix decoders give Turing reductions.
+* [Functional.lean](LatticeInitialSegments/Functional.lean) verifies the
+  finite-oracle convention of Section 3.2, including persistence on extension.
+  [Uniform.lean](LatticeInitialSegments/Uniform.lean) and
+  [Compiler.lean](LatticeInitialSegments/Compiler.lean) prove uniformity
+  using `Nat.Partrec.Code`. The general compiler takes indices for the source
+  levels, tree and two word projections. For fixed spaces, label map and
+  finite numbering, `Tree.uniform_indices` needs only the tree index and
+  the label. Its output indices act on pairs of a query and a finite word.
 
 ## Remaining work
 
-The finite universality theorem is one extension step toward a coordinatewise
-version of (T5) in Theorem 2.35. It does not yet construct a uniformly
-recursive sequence. The intended switch uses a possibly different injection
-at each coordinate, with the embedding fixed for that coordinate on all
-extensions of a string.
-
+The coordinatewise tree switch can use a different finite embedding at
+each coordinate. No coherence of the embeddings between stages is claimed.
 The finite homogeneity maps used in forcing need only be defined on the
 current alphabet. Applying the separate congruence theorem to the limit
 would require global endomorphisms or an additional extension argument.
 
-The effective tables, presentation theorem, recursive tree construction,
-finite injury argument and main theorem remain open in this repository.
+The remaining steps include the coordinatewise switch, restrictions and
+delays, diagonalization, splitting trees, the guessable direct-limit
+presentation theorem, and the finite injury construction of the main theorem.
 
 ## Build
 
