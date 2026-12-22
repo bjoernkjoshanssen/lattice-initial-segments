@@ -19,3 +19,4 @@ public import LatticeInitialSegments.NumberedRun
 public import LatticeInitialSegments.StageIteration
 public import LatticeInitialSegments.RepairAction
 public import LatticeInitialSegments.EffectiveStages
+public import LatticeInitialSegments.DegreeStatement
