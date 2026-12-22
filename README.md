@@ -123,17 +123,47 @@ to partial functions.
   finite numbering, `Tree.uniform_indices` needs only the tree index and
   the label. Its output indices act on pairs of a query and a finite word.
 
+## Restriction, changing lattices, and diagonalization
+
+* [Restriction.lean](LatticeInitialSegments/Restriction.lean) and
+  [Delay.lean](LatticeInitialSegments/Delay.lean) prove Lemma 3.4(i).
+  `Schedule.after` combines a shift of coordinates with a delay in the
+  alphabet stages. `Refines.trans` concatenates stems and adds delays,
+  and `Refines.subset` proves inclusion of the resulting branch sets.
+* [Coordinate.lean](LatticeInitialSegments/Coordinate.lean) proves the
+  coordinate-dependent version of Lemma 3.4(iii).
+  [PacedSwitch.lean](LatticeInitialSegments/PacedSwitch.lean) implements
+  the tree part of the switch in Section 4.1. After an initial wait, the
+  source schedule advances by one whenever the next finite embedding fits
+  in the available target stage. This differs from the maximum in the paper.
+  The new schedule is computable, nondecreasing and unbounded even when
+  the stage requirements of successive embeddings fluctuate.
+  `Code.switchTree` includes the initial zero stem, and `Code.switch_extends`
+  checks preservation of the old root. The embeddings need no coherence
+  across different positions.
+* [Diagonal.lean](LatticeInitialSegments/Diagonal.lean) defines finite
+  oracle functionals and proves the existence part of Lemma 3.6.
+  Since each stage separates, a pair of letters at position zero suffices.
+  A certificate gives a legal stem and a coordinate where no finite
+  extension can yield the correct answer. `Tree.defeats` rules out the
+  specified computation on every branch above the stem.
+* [JumpSearch.lean](LatticeInitialSegments/JumpSearch.lean) proves a general
+  uniform search principle for Π⁰₁ conditions with the universal halting set
+  as oracle. [DiagonalSearch.lean](LatticeInitialSegments/DiagonalSearch.lean)
+  applies it in `LIS.Diagonal.lemma36`. One search works on descriptions
+  containing program indices for source levels, the tree, both target
+  projections and the functional. `Diagonal.descriptions` supplies such
+  indices. Correctness and termination are asserted for valid inputs.
+
 ## Remaining work
 
-The coordinatewise tree switch can use a different finite embedding at
-each coordinate. No coherence of the embeddings between stages is claimed.
 The finite homogeneity maps used in forcing need only be defined on the
 current alphabet. Applying the separate congruence theorem to the limit
 would require global endomorphisms or an additional extension argument.
 
-The remaining steps include the coordinatewise switch, restrictions and
-delays, diagonalization, splitting trees, the guessable direct-limit
-presentation theorem, and the finite injury construction of the main theorem.
+The remaining steps include hereditary totality, stabilization of the
+nonsplitting labels, splitting trees, the guessable direct-limit presentation
+theorem, and the finite injury construction of the main theorem.
 
 ## Build
 
