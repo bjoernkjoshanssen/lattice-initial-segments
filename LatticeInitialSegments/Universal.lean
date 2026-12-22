@@ -16,7 +16,7 @@ instance [Finite L] [Finite A] : Finite (Table L A) := by
   let _ := Fintype.ofFinite Prop
   exact Finite.of_injective rel (by rintro ⟨r,h⟩ ⟨s,g⟩ e; cases e; rfl)
 
-def Emb.comp {S : Table L A} {T : Table L B} {U : Table L C}
+@[expose] def Emb.comp {S : Table L A} {T : Table L B} {U : Table L C}
     (j : Emb T U) (i : Emb S T) : Emb S U where
   fn := j.fn ∘ i.fn
   inj := j.inj.comp i.inj
