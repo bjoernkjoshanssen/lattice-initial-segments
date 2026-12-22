@@ -155,14 +155,44 @@ to partial functions.
   projections and the functional. `Diagonal.descriptions` supplies such
   indices. Correctness and termination are asserted for valid inputs.
 
+### Hereditary totality and stabilization
+
+* [Stability.lean](LatticeInitialSegments/Stability.lean) codes a delayed
+  restriction by a stem and a delay. `Code.Presentation.hereditary_iff`
+  identifies the search condition with Definition 3.7. If it fails,
+  `lemma38` and `divergence_on_branches` give a single input on which
+  every branch of the selected restriction diverges. Hereditary totality
+  passes to refinements.
+* In the same file, equality of projections includes equality of lengths
+  by `Table.project_eq`. The nonsplitting set K contains top, is upward
+  closed and grows under restriction. `lemma310` maximizes its cardinality
+  and `stable_child` proves that stability persists.
+* [TotalitySearch.lean](LatticeInitialSegments/TotalitySearch.lean) proves
+  uniform search for Π⁰₂ certificates relative to `LIS.tot`, the characteristic
+  function of program totality with zero for yes. We use TOT as the standard
+  representative of **0**″. The equivalence with the iterated halting problem
+  is not proved here.
+* [RestrictionTests.lean](LatticeInitialSegments/RestrictionTests.lean) and
+  [StabilitySearch.lean](LatticeInitialSegments/StabilitySearch.lean) give
+  uniform procedures from the pair of indices for the tree and functional,
+  for a fixed presentation and schedule. `RestrictionTask.totalitySearch` decides
+  hereditary totality and returns a divergent restriction and input on failure.
+  Given failure, `RestrictionTask.divergenceSearch` needs only the halting oracle.
+  `RestrictionTask.stabilitySearch` returns a legal stable restriction and a list
+  representing its exact K. Each listed label must have no splitting, and
+  each omitted label must admit a splitting on every further restriction.
+  This gives one Π⁰₂ search. A finite label coding is supplied by
+  `labelCoding`. `RestrictionTask.restrictionIndex` compiles the resulting node
+  program by primitive recursion.
+
 ## Remaining work
 
 The finite homogeneity maps used in forcing need only be defined on the
 current alphabet. Applying the separate congruence theorem to the limit
 would require global endomorphisms or an additional extension argument.
 
-The remaining steps include hereditary totality, stabilization of the
-nonsplitting labels, splitting trees, the guessable direct-limit presentation
+The remaining steps include string interpolation, the least nonsplitting
+label, splitting trees, the guessable direct-limit presentation
 theorem, and the finite injury construction of the main theorem.
 
 ## Build
