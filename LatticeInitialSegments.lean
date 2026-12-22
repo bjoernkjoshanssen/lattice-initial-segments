@@ -14,3 +14,4 @@ public import LatticeInitialSegments.StabilitySearch
 public import LatticeInitialSegments.SplittingLevel
 public import LatticeInitialSegments.Reduction
 public import LatticeInitialSegments.DirectLimit
+public import LatticeInitialSegments.Avoidance
