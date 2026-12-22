@@ -245,16 +245,58 @@ to partial functions.
   directly. Uniformity here is in the tree and functional indices for a
   fixed presentation and input schedule.
 
+### Guessable direct limits and finite injury
+
+The declarations in this section use the namespace `LIS.Guess`.
+
+* [GuessModels.lean](LatticeInitialSegments/GuessModels.lean) and
+  [GuessLattice.lean](LatticeInitialSegments/GuessLattice.lean) construct
+  one binary tree of finite nontrivial lattices. A model lists the generators
+  sent to zero by a bounded join map into the two-element lattice. A finite
+  join is represented by the set of models sending it to one. At a positive
+  guess, keep only models satisfying the new equation, unless that would
+  empty the list. Each child therefore restricts to allowed parent models,
+  and copying a word induces a bounded join map. This implements the
+  consistency check inside the diagram.
+* [GuessLimit.lean](LatticeInitialSegments/GuessLimit.lean) defines the
+  direct-limit order by comparison at a common later stage and quotients by
+  mutual comparison. `Names.threshold` supplies separating models from the
+  principal ideals of the target. `Names.reduce_word` reduces each finite
+  join to a single generator at all sufficiently late true stages.
+  `Names.iso` identifies the ordered quotient with the target.
+* [GuessCertificate.lean](LatticeInitialSegments/GuessCertificate.lean),
+  [GuessVerifier.lean](LatticeInitialSegments/GuessVerifier.lean) and
+  [Guessable.lean](LatticeInitialSegments/Guessable.lean) prove that the
+  lattice tables and transition codes are computable on every finite guess.
+  The numbering uses the same `Code.Presentation` and `Code.mapCode` as
+  the switching construction.
+* [GuessNormal.lean](LatticeInitialSegments/GuessNormal.lean) starts at
+  the two Σ⁰₂(X) formulas in the proof of Proposition 2.34. `SigmaTwo`
+  gives a surjective naming, a join on names, and X-recursive matrices
+  for the order and the graph of that join. `normal` handles repeated names
+  and renumbers the bounds. [DirectLimit.lean](LatticeInitialSegments/DirectLimit.lean)
+  combines these results in `proposition234`. Conversion from the paper's
+  jump-based Definition 2.30 to these normal forms remains separate.
+* [FiniteInjury.lean](LatticeInitialSegments/FiniteInjury.lean) proves
+  Lemma 4.3 for every run obeying the three transition rules. A switch
+  stores a bit and arbitrary data. After the final switch at level n the
+  whole stack through that level is permanent, the next transition performs
+  Req(n), and no later transition performs it. [GuessRun.lean](LatticeInitialSegments/GuessRun.lean)
+  implements the bounded scan for the first failed guess and the phase
+  changes. `final_requirement` applies the theorem to this scheduler.
+
 ## Remaining work
 
 The finite homogeneity maps used in forcing need only be defined on the
 current alphabet. Applying the separate congruence theorem to the limit
 would require global endomorphisms or an additional extension argument.
 
-The remaining steps include the guessable direct-limit presentation
-theorem, uniform coding across varying presentations and schedules,
-the connection between finite-oracle functionals and arbitrary Turing
-reductions, and the finite injury construction of the main theorem.
+The remaining steps include uniform coding across varying presentations
+and schedules, the connection between finite-oracle functionals and
+arbitrary Turing reductions, and the jump-to-normal-form conversion.
+Section 4 still needs the tree and requirement operations attached to
+the scheduler, their oracle bounds, monotonicity of the roots, the limit
+branches, and the verification of the initial segment and strict bound.
 
 ## Build
 
