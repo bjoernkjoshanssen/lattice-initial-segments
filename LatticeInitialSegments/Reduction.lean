@@ -8,7 +8,7 @@ namespace LIS
 open Encodable Code.Presentation
 open scoped Computability
 
-private theorem postprocess {A B C : Type} [Primcodable A] [Primcodable B] [Primcodable C]
+theorem postprocess {A B C : Type} [Primcodable A] [Primcodable B] [Primcodable C]
     [Inhabited A] [Inhabited B] {s : ℕ →. ℕ} (hs : RecursiveIn {oracle tot} s)
     {f : A × B → C} (hf : Primrec f) :
     ∃ g : ℕ →. ℕ, RecursiveIn {oracle tot} g ∧

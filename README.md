@@ -311,9 +311,42 @@ The declarations in this section use the namespace `LIS.Guess`.
   for (S) and a proper extension for (E). [Avoidance.lean](LatticeInitialSegments/Avoidance.lean)
   includes (N) for any fixed noncomputable K. In `avoidance_run` every
   finite-oracle functional fails to compute K from g, and every total
-  output on g has degree in the range. The proof enumerates functionals
-  by classical choice. `range_below` states explicitly the additional
-  representation hypothesis needed to obtain the full lower cone.
+  output on g has degree in the range. The construction uses the
+  effective numbering below. `range_below` proves K ≰ᵀ g and identifies
+  the range with the entire lower cone of g among total degrees.
+
+### Numbered functionals, Lemma 4.4(iv) and effective avoidance
+
+* [Approximation.lean](LatticeInitialSegments/Approximation.lean) and
+  [Simulation.lean](LatticeInitialSegments/Simulation.lean) simulate each
+  rule of Mathlib's `Nat.RecursiveIn` on finite prefixes. Every answer
+  is sound, and each actual answer appears on all sufficiently long
+  prefixes. For minimization this includes the finitely many preceding
+  negative tests.
+* [Numbering.lean](LatticeInitialSegments/Numbering.lean) gives a primitive
+  recursive evaluator in the index, query and finite word. Stage s uses
+  the left unpairing coordinate of s as prefix length and s as fuel.
+  Keeping the first successful answer enforces persistence for every
+  index. [Representation.lean](LatticeInitialSegments/Representation.lean)
+  proves completeness for total Turing reductions. The reverse direction
+  in [ReadLimit.lean](LatticeInitialSegments/ReadLimit.lean) gives
+  `numbered_iff`. Thus `Trace.lower_cone` applies directly to Mathlib
+  reductions.
+* [HaltingApprox.lean](LatticeInitialSegments/HaltingApprox.lean) proves
+  noncomputability and pointwise stabilization of the bounded simulation
+  of the halting set K. [AvoidanceSearch.lean](LatticeInitialSegments/AvoidanceSearch.lean)
+  uses one TOT search for (N). A candidate must have a legal stem.
+  For every competing candidate and every starting stage, at some later
+  stage a disagreement by the competitor must imply one by the chosen
+  candidate. Stabilization makes this equivalent to finding a genuine
+  disagreement if any exists. Otherwise every legal stem qualifies.
+* [AvoidanceCompiler.lean](LatticeInitialSegments/AvoidanceCompiler.lean)
+  returns the stem and ordinary indices for the restricted tree, width
+  function and schedule, uniformly across conditions with valid input
+  indices. [NumberedRun.lean](LatticeInitialSegments/NumberedRun.lean)
+  uses the same oracle program at every (N) step. `Trace.read_limit`
+  waits for a root long enough to read the requested digit. No modulus
+  of stabilization is required.
 
 ## Remaining work
 
@@ -321,13 +354,13 @@ The finite homogeneity maps used in forcing need only be defined on the
 current alphabet. Applying the separate congruence theorem to the limit
 would require global endomorphisms or an additional extension argument.
 
-The remaining steps include uniform coding across varying presentations
-and schedules, the connection between finite-oracle functionals and
-arbitrary Turing reductions, and the jump-to-normal-form conversion.
-Section 4 still needs (D) for the earlier projections and order reflection
-in Lemma 4.4(iii). The run uses classical choices. Proving the oracle
-bound for an effective run and combining it with avoidance for the
-strict upper bound remain open here.
+Section 4 still needs (D) for earlier projections and order reflection
+in Lemma 4.4(iii). The current run uses choice for the stage construction.
+The strict bound in `AvoidanceSearch.run` is conditional on the sequence
+of encoded roots being computable in x, assuming TOT ≤ᵀ x. To discharge
+this condition we still need uniform stage operations across varying
+presentations, including the splitting step, and their iteration on
+coded states. The jump-to-normal-form conversion also remains open.
 
 ## Build
 

@@ -29,15 +29,15 @@ def oracle (X : RealSeq) : ℕ →. ℕ := fun i => Part.some (X i)
 namespace Oracle
 variable {X : RealSeq} {f g : ℕ → ℕ}
 
-private theorem liftComp (hf : Computable f) : Nat.RecursiveIn {oracle X} (oracle f) :=
+theorem liftComp (hf : Computable f) : Nat.RecursiveIn {oracle X} (oracle f) :=
   RecursiveIn.iff_nat.mp hf.computableIn
 
-private theorem comp (hf : Nat.RecursiveIn {oracle X} (oracle f))
+theorem comp (hf : Nat.RecursiveIn {oracle X} (oracle f))
     (hg : Nat.RecursiveIn {oracle X} (oracle g)) :
     Nat.RecursiveIn {oracle X} (oracle (fun x => f (g x))) :=
   (hf.comp hg).of_eq fun n => Part.bind_some (g n) (oracle f)
 
-private theorem pair (hf : Nat.RecursiveIn {oracle X} (oracle f))
+theorem pair (hf : Nat.RecursiveIn {oracle X} (oracle f))
     (hg : Nat.RecursiveIn {oracle X} (oracle g)) :
     Nat.RecursiveIn {oracle X} (oracle (fun x => Nat.pair (f x) (g x))) :=
   (hf.pair hg).of_eq fun n => by
