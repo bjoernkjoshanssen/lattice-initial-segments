@@ -185,15 +185,43 @@ to partial functions.
   `labelCoding`. `RestrictionTask.restrictionIndex` compiles the resulting node
   program by primitive recursion.
 
+### String interpolation and finite splitting levels
+
+* [StringInterpolation.lean](LatticeInitialSegments/StringInterpolation.lean)
+  lifts the fixed patterns of T3 and T4 to strings with coordinate-dependent
+  alphabet bounds (Lemma 3.11). `Code.Presentation.stringMeet` uses four
+  edges in the order k, l, k, l. `stringHom` gives three alternating maps.
+  All coordinates use the same pattern, so no synchronization argument is
+  needed. A constant fourth map at the endpoint is used in the splitting proof.
+* [CommonSuffix.lean](LatticeInitialSegments/CommonSuffix.lean) uses ordinary
+  tree totality to obtain a common convergence suffix for a finite family on
+  one level. [LeastLabel.lean](LatticeInitialSegments/LeastLabel.lean)
+  applies this to the meet interpolants on a restriction with one extra unit
+  of delay. `Code.Presentation.K_meet` proves meet closure, and `lemma312`
+  proves K is principal on any total stable restriction.
+* [Prolongation.lean](LatticeInitialSegments/Prolongation.lean) uses
+  homogeneity to move a split above one stem to a split between extensions
+  of two prescribed stems of equal length. The extension acts on the whole
+  alphabet and preserves all congruences.
+* [SplittingLevel.lean](LatticeInitialSegments/SplittingLevel.lean) proves
+  the finite existence step of Lemma 3.15. `Code.Presentation.splittingLevel`
+  gives a common positive block length and one block for each letter.
+  The blocks preserve and reflect every congruence, work above every legal
+  parent on the given level, and force convergence below any given finite
+  bound. Letters inequivalent modulo the least label force a split even
+  across distinct parents. This stronger finite requirement lets the proof
+  handle all parent pairs directly.
+
 ## Remaining work
 
 The finite homogeneity maps used in forcing need only be defined on the
 current alphabet. Applying the separate congruence theorem to the limit
 would require global endomorphisms or an additional extension argument.
 
-The remaining steps include string interpolation, the least nonsplitting
-label, splitting trees, the guessable direct-limit presentation
-theorem, and the finite injury construction of the main theorem.
+The remaining steps include uniform search for the finite blocks,
+assembly of the recursive splitting tree, the computation lemma, the
+guessable direct-limit presentation theorem, and the finite injury
+construction of the main theorem.
 
 ## Build
 
