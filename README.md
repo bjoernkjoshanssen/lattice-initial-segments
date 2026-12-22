@@ -88,6 +88,41 @@ These are computability proofs using Mathlib's partial recursive functions.
 Invalid descriptions carry no termination guarantee. The searches are
 intended for existence proofs and may be prohibitively slow to evaluate.
 
+## Trees and projections
+
+The main theorem of [Transfer.lean](LatticeInitialSegments/Transfer.lean)
+is `LIS.Tree.projection_equiv` (Lemma 3.5). For every branch X of a φ-tree T
+and every target label k, the k-projection of T[X] is Turing equivalent to
+the φ(k)-projection of X. At the top label this gives `Tree.image_equiv`.
+Both use Mathlib's `TuringEquivalent` on total numerical functions lifted
+to partial functions.
+
+* [Projection.lean](LatticeInitialSegments/Projection.lean) uses the least
+  representative in the global table. It is no larger than the input letter,
+  so it is also the least representative in any stage containing that letter.
+  [Join.lean](LatticeInitialSegments/Join.lean) proves the join law of Lemma 3.2.
+  Pointwise natural pairing realizes the degree join by `paired_lub`.
+* [Trees.lean](LatticeInitialSegments/Trees.lean) enumerates each level of
+  the legal source words and proves that the image of a branch has the
+  prescribed initial segments. The tree is a total computable word map
+  subject to the tree laws on legal words. Positive computable widths suffice
+  for transfer. [Composition.lean](LatticeInitialSegments/Composition.lean)
+  proves identity and composition, including Lemma 3.4(ii).
+* To answer query n, both decoders enumerate level n+1. The forward
+  decoder reads n+1 letters and the reverse decoder reads the height of
+  that level. A matching row exists because the true branch supplies one.
+  Agreement preservation and reflection make the answer independent of
+  the chosen row. [Oracle.lean](LatticeInitialSegments/Oracle.lean) proves
+  that computable prefix decoders give Turing reductions.
+* [Functional.lean](LatticeInitialSegments/Functional.lean) verifies the
+  finite-oracle convention of Section 3.2, including persistence on extension.
+  [Uniform.lean](LatticeInitialSegments/Uniform.lean) and
+  [Compiler.lean](LatticeInitialSegments/Compiler.lean) prove uniformity
+  using `Nat.Partrec.Code`. The general compiler takes indices for the source
+  levels, tree and two word projections. For fixed spaces, label map and
+  finite numbering, `Tree.uniform_indices` needs only the tree index and
+  the label. Its output indices act on pairs of a query and a finite word.
+
 ## Remaining work
 
 The coordinatewise tree switch can use a different finite embedding at
@@ -96,8 +131,9 @@ The finite homogeneity maps used in forcing need only be defined on the
 current alphabet. Applying the separate congruence theorem to the limit
 would require global endomorphisms or an additional extension argument.
 
-The guessable direct-limit presentation theorem, recursive tree construction,
-finite injury argument and main theorem remain open in this repository.
+The remaining steps include the coordinatewise switch, restrictions and
+delays, diagonalization, splitting trees, the guessable direct-limit
+presentation theorem, and the finite injury construction of the main theorem.
 
 ## Build
 
