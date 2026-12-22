@@ -50,6 +50,43 @@ encodes the quotient, with mutual comparison exactly equality of values.
   proves jump monotonicity and independence from the representative
   of **x**, then derives the degree-level statement above.
 
+### Presentations of intervals (Lemma 2.31)
+
+[IntervalPresentation.lean](LatticeInitialSegments/IntervalPresentation.lean)
+proves `LIS.interval_sigmaThree` for arbitrary total degrees a ≤ b, including
+a = b. Here `SigmaThreePresentable b` abbreviates
+`SigmaTwoPresentable (degreeJump b)`. For an initial segment use
+`LIS.initial_segment_sigmaThree b`.
+
+```lean
+open LIS
+
+example {a b : TotalDegree} [Fact (a ≤ b)] :
+    SigmaThreePresentable b (Set.Icc a b) :=
+  interval_sigmaThree Fact.out
+```
+
+Fix representatives A ≤ᵀ B and a B-index for A. The presentation allows
+repeated names. [IntervalNames.lean](LatticeInitialSegments/IntervalNames.lean)
+uses B″ to replace non-total indices by the fixed one, then pairs the
+result with A. Every name now represents a degree in [a, b]. An index
+for any degree already in the interval keeps its degree.
+[DegreeJoin.lean](LatticeInitialSegments/DegreeJoin.lean) compiles
+pointwise pairing on indices and proves it realizes the supremum.
+
+[IntervalTest.lean](LatticeInitialSegments/IntervalTest.lean) verifies
+a candidate reduction on total indices by a Π₂(B) test. For each input,
+a witness specifies how much of the second output the reduction needs
+and a common stage for the finite computations relative to B.
+[IntervalQueries.lean](LatticeInitialSegments/IntervalQueries.lean)
+decides this test and totality using B″. Searching for a reduction thus
+makes the preorder c.e. in B″.
+
+As an application, `LIS.presentation_of_cone_iso` combines Lemma 2.31
+with Theorem 1.1. If x ≥ 0″ and [0, x] ≅ [0, y], every Σ⁰₂(x)-presentable
+bounded upper semilattice has a Σ⁰₃(h) presentation for some h < y.
+The proof restricts the isomorphism to a proper initial segment.
+
 ## What is proved
 
 The declarations below are in the namespace `LIS.Table`.
