@@ -1,4 +1,5 @@
 module
+public import LatticeInitialSegments.Representation
 public import LatticeInitialSegments.DegreeMap
 
 /-! The splitting requirement (S) and the finite-functional form of Lemma 4.4(iv). -/
@@ -102,12 +103,11 @@ theorem Trace.captured {R : Test} {req : Requirement} (H : Trace R req) {f : ℕ
 theorem splitting_run (test : Node → ℕ → Bool) :
     ∃ (req : Requirement) (H : Trace (fun o n => test o n = true) req),
       ∀ (Ψ : Functional) Y, Ψ.Computes H.g Y → ∃ x, H.induced x = degree Y := by
-  obtain ⟨f,hf⟩ := Functional.enumerate
-  let H := build test (splitting_ok f)
+  let H := build test (splitting_ok FiniteUse.numbered)
   refine ⟨_,H,?_⟩
   intro Ψ Y hy
-  obtain ⟨n,rfl⟩ := hf Ψ
-  obtain ⟨k,e⟩ := H.captured (f := f) (fun _ _ _ => id) n hy
+  obtain ⟨n,u⟩ := FiniteUse.covers Ψ
+  obtain ⟨k,e⟩ := H.captured (f := FiniteUse.numbered) (fun _ _ _ => id) n (u _ _ hy)
   exact ⟨cell ⟨n+1,k⟩,e.symm⟩
 
 end Guess
