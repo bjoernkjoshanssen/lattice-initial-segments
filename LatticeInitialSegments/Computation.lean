@@ -72,7 +72,7 @@ theorem forward : ∃ F : Decoder, (∀ n, F.use n = n+1) ∧
   exact Functional.unique hy (n := T.height (n+1)) (by rw [T.image_initial hg]; exact ha)
 
 omit h in
-private theorem matching (T : Tree S D φ) (Ψ : Functional) :
+theorem matching (T : Tree S D φ) (Ψ : Functional) :
     Checks (@id ℕ) (fun _ (z : (ℕ × Word) × Word) =>
       ∀ y ∈ List.range (T.node z.2).length, Ψ.eval (y,T.node z.2) ≠ none →
         Ψ.eval (y,T.node z.2) = some (z.1.2.getD y 0)) := by
