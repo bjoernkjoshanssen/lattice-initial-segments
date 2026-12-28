@@ -1,0 +1,95 @@
+module
+public import LatticeInitialSegments.RoomCapture
+
+/-! The entry sequence of a splitting attempt. Allocate one fresh
+identifier, enter it and publish just the empty image of the root.
+All three instructions are ordinary, so there is no revision between
+them when entry is sound. -/
+@[expose] public section
+namespace LIS.Full.Splitting.Cover
+open Guess Machine Encodable
+set_option synthInstance.maxSize 4096
+
+def root : List Rows := [[([],[])]]
+def allocate (j caller : ℕ) := note (1,[]) (j+7) caller
+def seed (j caller : ℕ) :=
+  note (3,[]) (j+3) (encode (((caller,none) : Reply),[root]))
+
+def mount (j : ℕ) (other : Policy) : Policy := fun t z =>
+  let k := TrialJump.key (top z.2)
+  if k.1 = j+7 then seed j k.2 else other t z
+
+theorem allocate_pr (j : ℕ) : Primrec (allocate j) := (note_pr _).comp (.const _) .id
+
+theorem seed_pr (j : ℕ) : Primrec (seed j) :=
+  (note_pr _).comp (.const _) (Primrec.encode.comp
+    ((Primrec.id.pair (.const (none : Option ℕ))).pair (.const [root])))
+
+theorem mount_comp (j : ℕ) {other : Policy} (h : Computable₂ other) :
+    Computable₂ (mount j other) := by
+  have k := TrialJump.key_pr.comp (top_pr.comp (.comp .snd (Primrec.snd (α := ℕ) (β := Config))))
+  refine (Computable.cond (Primrec.eq.comp (Primrec.fst.comp k) (.const (j+7))).decide.to_comp
+    ((seed_pr j).comp (.comp .snd k)).to_comp
+    (show Computable (fun z : ℕ × Config => other z.1 z.2) from h)).of_eq ?_
+  intro z
+  simp only [mount,Bool.cond_eq_ite,decide_eq_true_eq]
+
+variable {p : Policy} {hp : Computable₂ p} {M : Engine} {j t caller : ℕ}
+  {f : Chain} {o : Node} {ids : List ℕ}
+
+def Mounts (j : ℕ) (p : Policy) :=
+  ∀ t z c, TrialJump.key (top z.2) = (j+7,c) → p t z = seed j c
+
+theorem mounts (M : Engine) (j : ℕ) (other : Policy) :
+    Mounts j (serve M j (mount j other)) := by
+  intro t z c e
+  simp [serve,policy,Engine.serve,drive,recover,mount,e]
+
+def fresh (p : Policy) (t : ℕ) := (run p t).1.1.length
+
+theorem At.allocate (a : At hp t [] ids (Cover.allocate j caller))
+    (B : Mounts j p) :
+    out p (t+1) = out p t ∧ (publication hp).rows (fresh p t) (t+1) = [] ∧
+    At hp (t+1) [] (fresh p t :: ids) (seed j caller) := by
+  obtain ⟨clean,reg,same,key⟩ := a.step
+  have changeReg : (run p (t+1)).1 =
+      ((run p t).1.1 ++ [[]],[],fresh p t :: ids) := by
+    rw [reg]
+    change install (run p t).1 = _
+    rw [install,a.pile]
+    rfl
+  refine ⟨same,?_,clean,by rw [changeReg],B _ _ _ key⟩
+  change logs (run p (t+1)).1.1 (fresh p t) = []
+  rw [changeReg,logs_install]
+  exact ((publication hp).reachable t).safe.unused _ le_rfl
+
+theorem At.seed {i : ℕ} (a : At hp t [] (i :: ids) (Cover.seed j caller))
+    (empty : (publication hp).rows i t = []) (H : Handler M j p) :
+    out p (t+1) = out p t ∧
+    At hp (t+1) [(i,[])] ids (returning j (caller,none) [root]) := by
+  obtain ⟨clean,reg,same,key⟩ := a.step
+  refine ⟨same,clean,?_,H.ascend _ _ _ _ key⟩
+  rw [reg]
+  change (Machine.enter (run p t).1).2 = _
+  rw [Machine.enter,a.pile]
+  change ([(i,(publication hp).rows i t)],ids) = _
+  rw [empty]
+
+theorem At.newWriter (a : At hp t [] ids (Cover.allocate j caller))
+    (H : Handler M j p) (B : Mounts j p) :
+    out p (t+4) = out p t ∧ (publication hp).rows (fresh p t) (t+4) = root ∧
+    (Machine.watch (publication hp)).Sound (history p (t+4)) ∧
+    (run p (t+4)).1.2 = ([],fresh p t :: ids) ∧
+    TrialJump.key (top (history p (t+4))) = (j+4,encode ((caller,none) : Reply)) := by
+  obtain ⟨eq1,empty,entered⟩ := a.allocate B
+  obtain ⟨eq2,up⟩ := entered.seed empty H
+  obtain ⟨eq3,written,last⟩ := At.publish (rows := root) (l := []) (w := [])
+    (b := (caller,none)) List.nil_prefix up H
+  obtain ⟨clean,pile,eq4,key⟩ := last.delivered
+  have same := last.step (op := (0,[])) (n := j+4) (v := encode ((caller,none) : Reply))
+  refine ⟨eq4.trans (eq3.trans (eq2.trans eq1)),?_,clean,pile,key⟩
+  change logs (run p (t+3+1)).1.1 (fresh p t) = root
+  rw [same.2.1]
+  exact written
+
+end LIS.Full.Splitting.Cover
