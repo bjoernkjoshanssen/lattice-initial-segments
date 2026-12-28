@@ -24,3 +24,4 @@ public import LatticeInitialSegments.IntervalPresentation
 public import LatticeInitialSegments.PublishedTree
 public import LatticeInitialSegments.Checkpoints
 public import LatticeInitialSegments.LocalResolution
+public import LatticeInitialSegments.ReplayLimit
