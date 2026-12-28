@@ -515,8 +515,8 @@ The declarations in this section use the namespace `LIS.Guess`.
 
 The target here is to realize every Σ⁰₃-presentable bounded upper semilattice
 as [0, g] for some g < 0′. The theorem at the top of this README still requires
-x ≥ 0″. These lemmas address the local computation and revision arguments for
-the new construction.
+x ≥ 0″. The following results address local computation, the call stack,
+and revision in the new construction.
 
 ### Local computation
 
@@ -639,10 +639,68 @@ stage at which a witness will appear.
   replaced by a permanent correction. Its actual witness advances the
   saved computation by one reply.
 
-The global construction still needs to compute the composite parent logs,
-coordinate the saved calls with the stack of writers, and schedule the
-requirements across changes of finite presentation. Unbounded progress,
-order reflection and avoidance for that run remain to be proved.
+### The call stack and the publication log
+
+A revision rewinds the history and restores the caller's unfinished
+writers. **Published rows persist.** A saved question refers to its parent
+by a list of fixed programs and growing identifiers. Looking up those
+identifiers gives the parent as it is now, including any rows published
+while the caller was suspended.
+
+* [RowComposition.lean](LatticeInitialSegments/RowComposition.lean) and
+  [CompositeLaws.lean](LatticeInitialSegments/CompositeLaws.lean) compose
+  finite tables and preserve the tree laws across changes of lattice.
+  All legal inputs at a given level have images of the same length. One
+  height test therefore suffices to check whether the older table can
+  handle the whole level. Extending either table preserves every old row
+  of the composite literally.
+* [FixedRows.lean](LatticeInitialSegments/FixedRows.lean) compiles a
+  fixed tree from indices for its levels and node map. Bounded simulation
+  exposes the longest completed initial segment at each clock value.
+  [ParentStack.lean](LatticeInitialSegments/ParentStack.lean) proves that
+  reading a composite is computable uniformly in the stack description.
+  [CompositeLog.lean](LatticeInitialSegments/CompositeLog.lean) recovers
+  a recursive tree from the finite laws and unbounded image lengths.
+* [MachineStep.lean](LatticeInitialSegments/MachineStep.lean) and
+  [MachineRun.lean](LatticeInitialSegments/MachineRun.lean) construct
+  the publications and the history together from one computable policy.
+  The unanswered questions determine the stack of suspended writers.
+  The oldest refutation takes precedence over the proposed instruction.
+  [ResumeStage.lean](LatticeInitialSegments/ResumeStage.lean) locates a
+  real stage at which a permanent positive reply returns control to the
+  caller with its original writer bases.
+* [ExtensionPolicy.lean](LatticeInitialSegments/ExtensionPolicy.lean)
+  proves `LIS.Full.Machine.extension_policy`. For a fixed presentation,
+  one computable handler resumes every request, with the caller, route,
+  source and request encoded in the return address. Starting from a sound
+  history, the permanent history grows by one instruction per positive
+  reply (at most 7N²) and one for the exit. The surrounding policy chooses
+  what to do after a negative answer. The possible exits include waiting
+  for revision when the current promise has been refuted.
+
+[FeedbackConvergence.lean](LatticeInitialSegments/FeedbackConvergence.lean)
+proves `LIS.Full.Machine.Feedback.example_run` for every finite presentation.
+Starting with empty memory, a child asks a convergence question before
+the parent's first row is available. Its provisional negative answer lets
+the parent publish that row. A computation on the row overturns the answer.
+The instructions that produced the row disappear from the history, the
+row survives, and the restored child publishes its own root.
+
+### From permanent commitments to degrees
+
+[MachineLimit.lean](LatticeInitialSegments/MachineLimit.lean) proves that
+unbounded permanent stems give a limit G ≤ᵀ 0′.
+[StackCapture.lean](LatticeInitialSegments/StackCapture.lean) proves
+`LIS.Full.Machine.Secured.capture`. Suppose arbitrarily long permanent
+stems are images of covered inputs at a surviving writer. Given the finite
+tree laws and no conflict modulo k above its root, the proof recovers the
+source branch and identifies the degree of a total output on G with the
+corresponding projection. Totality of the parent tree follows in the proof.
+
+What remains is to schedule the requirements and recursive requests for
+coverage uniformly as the finite presentation changes, and prove growth,
+coverage and the necessary promises on the surviving attempts. The
+embedding still needs order reflection, and avoidance must give g < 0′.
 
 ## Separate question about the limit algebra
 

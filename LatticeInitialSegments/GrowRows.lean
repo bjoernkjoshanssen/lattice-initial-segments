@@ -7,26 +7,24 @@ A request from a short stem may arrive after arbitrarily many speculative
 publications. Copy up to a fresh height, then refine just the final level. -/
 @[expose] public section
 namespace LIS.Full
-variable {L : Type} [Lattice L] [BoundedOrder L] [Finite L] [Nontrivial L]
-  {d : ℕ} (P : Code.Presentation L d)
+variable {L : Type} [Lattice L] [BoundedOrder L]
+section
+variable {l : List Rows} {n m : ℕ}
+variable {M : Type} [Lattice M] [BoundedOrder M] {S : Space L} {D : Space M} {φ : Map M L}
 
-abbrev Good (l : List Rows) := GoodRows (product P) (product P) (Map.ident L) l
-
-variable {P} {l : List Rows} {n m : ℕ}
-
-theorem GoodRows.monotone_length (g : Good P l) (b : n < l.length) (le : m ≤ n)
-    {x y : Word} (hx : x ∈ (product P).level m) (hy : y ∈ (product P).level n) :
+theorem GoodRows.monotone_length (g : GoodRows S D φ l) (b : n < l.length) (le : m ≤ n)
+    {x y : Word} (hx : x ∈ S.level m) (hy : y ∈ S.level n) :
     (read l x).length ≤ (read l y).length := by
-  obtain ⟨w,hw,p⟩ := (product P).ancestor hy le
+  obtain ⟨w,hw,p⟩ := S.ancestor hy le
   rw [g.lengths (lt_of_le_of_lt le b) hx hw]
   exact ((g.order (lt_of_le_of_lt le b) b hw hy).mpr p).length_le
 
-theorem GoodRows.growth (g : Good P l) (b : n < l.length)
-    {x : Word} (hx : x ∈ (product P).level n) : n ≤ (read l x).length := by
+theorem GoodRows.growth (g : GoodRows S D φ l) (b : n < l.length)
+    {x : Word} (hx : x ∈ S.level n) : n ≤ (read l x).length := by
   induction n generalizing x with
   | zero => exact Nat.zero_le _
   | succ n ih =>
-    obtain ⟨y,hy,p⟩ := (product P).ancestor hx (Nat.le_succ n)
+    obtain ⟨y,hy,p⟩ := S.ancestor hx (Nat.le_succ n)
     have u : n < l.length := by omega
     have a := ih u hy
     have q := (g.order u b hy hx).mpr p
@@ -35,9 +33,18 @@ theorem GoodRows.growth (g : Good P l) (b : n < l.length)
       have rev := (g.order b u hx hy).mp
         (show read l x <+: read l y by rw [q.eq_of_length e])
       have len := rev.length_le
-      rw [(product P).length_of_mem hx,(product P).length_of_mem hy] at len
+      rw [S.length_of_mem hx,S.length_of_mem hy] at len
       omega
     exact Nat.succ_le_of_lt (lt_of_le_of_lt a (lt_of_le_of_ne q.length_le strict))
+
+end
+
+variable [Finite L] [Nontrivial L]
+  {d : ℕ} (P : Code.Presentation L d)
+
+abbrev Good (l : List Rows) := GoodRows (product P) (product P) (Map.ident L) l
+
+variable {P} {l : List Rows} {n m : ℕ}
 
 /-- The initial row contains just the image of the empty word. -/
 theorem root_good {b : Word} (legal : (product P).Legal b) : Good P [[([],b)]] := by

@@ -34,6 +34,13 @@ structure GoodRows (S : Space L) (D : Space M) (φ : Map M L) (l : List Rows) : 
     (D.tab.project k (read l x) = D.tab.project k (read l y) ↔
       S.tab.project (φ.toFun k) x = S.tab.project (φ.toFun k) y)
 
+/-- The monitor may read a single identifier or an entire composite.
+Only the finite rows supplied at each stage have to be computable. -/
+structure RowLog where
+  rows : ℕ → List Rows
+  inc : ∀ ⦃s t⦄, s ≤ t → rows s <+: rows t
+  effective : Computable rows
+
 structure Publication where
   state : ℕ → State Rows
   start : state 0 = State.start
@@ -58,31 +65,41 @@ theorem rows_prefix (i : ℕ) {s t : ℕ} (le : s ≤ t) : p.rows i s <+: p.rows
     exact p.steps (Nat.zero_le _)
   exact r.prefix (p.steps le) i
 
-def Unbounded (i : ℕ) := ∀ n, ∃ t, n < (p.rows i t).length
+def stream (i : ℕ) : RowLog where
+  rows := p.rows i
+  inc := fun _ _ le => p.rows_prefix i le
+  effective := p.effective.comp .id (.const i)
+
+end Publication
+
+namespace RowLog
+variable (p : RowLog)
+
+def Unbounded := ∀ n, ∃ t, n < (p.rows t).length
 
 /-- Any stage containing the requested row gives the same answer. -/
-def Reads {S : Space L} {D : Space M} {φ : Map M L} (i : ℕ) (F : Tree S D φ) :=
-  ∀ (t : ℕ) (x : Word), x.length < (p.rows i t).length → F.node x = read (p.rows i t) x
+def Reads {S : Space L} {D : Space M} {φ : Map M L} (F : Tree S D φ) :=
+  ∀ (t : ℕ) (x : Word), x.length < (p.rows t).length → F.node x = read (p.rows t) x
 
-variable {p} {i : ℕ} {S : Space L} {D : Space M} {φ : Map M L}
+variable {p} {S : Space L} {D : Space M} {φ : Map M L}
 
-theorem tree (u : p.Unbounded i) (good : ∀ t, GoodRows S D φ (p.rows i t)) :
-    ∃ F : Tree S D φ, p.Reads i F := by
-  have c : Computable (p.rows i) := p.effective.comp .id (.const i)
+theorem tree (u : p.Unbounded) (good : ∀ t, GoodRows S D φ (p.rows t)) :
+    ∃ F : Tree S D φ, p.Reads F := by
+  have c := p.effective
   obtain ⟨stage,cs,found⟩ := Checks.search (ix := @id ℕ)
-    (R := fun _ n t => n < (p.rows i t).length)
+    (R := fun _ n t => n < (p.rows t).length)
     (Checks.lt Uniform.input.left (.fixed (Computable.list_length.comp (c.comp .snd))))
     (fun _ => u)
-  let f := fun x : Word => read (p.rows i (stage 0 x.length)) x
+  let f := fun x : Word => read (p.rows (stage 0 x.length)) x
   have cf : Computable f :=
     read_pr.to_comp.comp (c.comp ((cs.compute 0).comp Computable.list_length)) .id
-  have eq (t : ℕ) (x : Word) (h : x.length < (p.rows i t).length) :
-      f x = read (p.rows i t) x := by
+  have eq (t : ℕ) (x : Word) (h : x.length < (p.rows t).length) :
+      f x = read (p.rows t) x := by
     rcases le_total (stage 0 x.length) t with le|le
-    · exact read_prefix (p.rows_prefix i le) x (found 0 _)
-    · exact (read_prefix (p.rows_prefix i le) x h).symm
-  have val (t : ℕ) {n x} (h : n < (p.rows i t).length) (hx : x ∈ S.level n) :
-      f x = read (p.rows i t) x := eq t x (by rwa [S.length_of_mem hx])
+    · exact read_prefix (p.inc le) x (found 0 _)
+    · exact (read_prefix (p.inc le) x h).symm
+  have val (t : ℕ) {n x} (h : n < (p.rows t).length) (hx : x ∈ S.level n) :
+      f x = read (p.rows t) x := eq t x (by rwa [S.length_of_mem hx])
   refine ⟨⟨f,cf,?_,?_,?_,?_⟩,eq⟩
   · intro n x hx
     obtain ⟨t,h⟩ := u n
@@ -101,6 +118,22 @@ theorem tree (u : p.Unbounded i) (good : ∀ t, GoodRows S D φ (p.rows i t)) :
     obtain ⟨t,h⟩ := u n
     rw [val t h hx,val t h hy]
     exact (good t).transfer k h hx hy
+
+end RowLog
+
+namespace Publication
+variable (p : Publication)
+
+def Unbounded (i : ℕ) := ∀ n, ∃ t, n < (p.rows i t).length
+
+def Reads {S : Space L} {D : Space M} {φ : Map M L} (i : ℕ) (F : Tree S D φ) :=
+  ∀ (t : ℕ) (x : Word), x.length < (p.rows i t).length → F.node x = read (p.rows i t) x
+
+variable {p} {i : ℕ} {S : Space L} {D : Space M} {φ : Map M L}
+
+theorem tree (u : p.Unbounded i) (good : ∀ t, GoodRows S D φ (p.rows i t)) :
+    ∃ F : Tree S D φ, p.Reads i F :=
+  RowLog.tree (p := p.stream i) u good
 
 open scoped Computability
 variable {A : Space L} {P : Tree A D φ} {k : L} {Ψ : Functional} {Z : RealSeq}

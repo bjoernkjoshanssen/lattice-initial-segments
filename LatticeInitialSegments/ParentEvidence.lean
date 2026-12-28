@@ -31,23 +31,23 @@ theorem legal_prefix {x y : Word} (hy : S.Legal y) (p : x <+: y) : S.Legal x := 
 
 /-- An available word already has its final answers, whether or not the
 parent will ever be total. -/
-theorem Publication.at_row {q : Publication} {i t : ℕ}
-    (good : ∀ t, GoodRows S D φ (q.rows i t)) {x : Word} (hx : S.Legal x)
-    (b : x.length < (q.rows i t).length) (Ψ : Functional) (z a : ℕ) :
-    (observed (q.rows i) Ψ).holds x z a ↔ Ψ.eval (z,read (q.rows i t) x) = some a := by
+theorem RowLog.at_row {q : RowLog} {t : ℕ}
+    (good : ∀ t, GoodRows S D φ (q.rows t)) {x : Word} (hx : S.Legal x)
+    (b : x.length < (q.rows t).length) (Ψ : Functional) (z a : ℕ) :
+    (observed q.rows Ψ).holds x z a ↔ Ψ.eval (z,read (q.rows t) x) = some a := by
   refine ⟨?_,fun h => ⟨(t,x),List.prefix_refl _,b,h⟩⟩
   rintro ⟨⟨t',u⟩,p,bu,v⟩
-  have pu := q.rows_prefix i (le_max_left t' t)
-  have px := q.rows_prefix i (le_max_right t' t)
+  have pu := q.inc (le_max_left t' t)
+  have px := q.inc (le_max_right t' t)
   have hu : S.Legal u := legal_prefix hx p
   have pre := ((good (max t' t)).order (lt_of_lt_of_le bu pu.length_le)
     (lt_of_lt_of_le b px.length_le) hu hx).mpr p
   rw [← read_prefix pu u bu,← read_prefix px x b] at pre
   exact Ψ.persists pre v
 
-theorem Publication.realizes {q : Publication} {i : ℕ} {T : Tree S D φ}
-    (u : q.Unbounded i) (r : q.Reads i T) (Ψ : Functional) :
-    (observed (q.rows i) Ψ).Realizes T Ψ := by
+theorem RowLog.realizes {q : RowLog} {T : Tree S D φ}
+    (u : q.Unbounded) (r : q.Reads T) (Ψ : Functional) :
+    (observed q.rows Ψ).Realizes T Ψ := by
   intro x z a hx
   constructor
   · rintro ⟨⟨s,y⟩,p,b,v⟩
@@ -58,6 +58,17 @@ theorem Publication.realizes {q : Publication} {i : ℕ} {T : Tree S D φ}
     obtain ⟨t,b⟩ := u x.length
     rw [r t x b] at h
     exact ⟨(t,x),List.prefix_refl _,b,h⟩
+
+theorem Publication.at_row {q : Publication} {i t : ℕ}
+    (good : ∀ t, GoodRows S D φ (q.rows i t)) {x : Word} (hx : S.Legal x)
+    (b : x.length < (q.rows i t).length) (Ψ : Functional) (z a : ℕ) :
+    (observed (q.rows i) Ψ).holds x z a ↔ Ψ.eval (z,read (q.rows i t) x) = some a :=
+  RowLog.at_row (q := q.stream i) good hx b Ψ z a
+
+theorem Publication.realizes {q : Publication} {i : ℕ} {T : Tree S D φ}
+    (u : q.Unbounded i) (r : q.Reads i T) (Ψ : Functional) :
+    (observed (q.rows i) Ψ).Realizes T Ψ :=
+  RowLog.realizes (q := q.stream i) u r Ψ
 
 theorem Evidence.Realizes.clash {T : Tree S D φ} (a : E.Realizes T Ψ)
     {x y : Word} (hx : S.Legal x) (hy : S.Legal y) :
@@ -77,9 +88,9 @@ variable [Finite L] [Nontrivial L] {d : ℕ} {P : Code.Presentation L d}
 
 /-- The top promise holds even if the log is bounded. Compare two
 witnesses at the longer of their two available prefixes. -/
-theorem Publication.respects_top {q : Publication} {i : ℕ}
-    (good : ∀ t, GoodRows (product P) D φ (q.rows i t)) (Ψ : Functional) (o : Word) :
-    Respects P o ⊤ (observed (q.rows i) Ψ) := by
+theorem RowLog.respects_top {q : RowLog}
+    (good : ∀ t, GoodRows (product P) D φ (q.rows t)) (Ψ : Functional) (o : Word) :
+    Respects P o ⊤ (observed q.rows Ψ) := by
   intro x y hx hy _ _ e
   have eq : x = y := by
     simpa [Table.project,show P.unionTable.rep ⊤ = id from funext P.unionTable.rep_top] using e
@@ -91,6 +102,11 @@ theorem Publication.respects_top {q : Publication} {i : ℕ}
     exact Option.some.inj (h.symm.trans vb)
   · have h := (at_row good (legal_prefix hx pu) (t := s) bu Ψ z b).mp ⟨(t,v),p,bv,vb⟩
     exact Option.some.inj (va.symm.trans h)
+
+theorem Publication.respects_top {q : Publication} {i : ℕ}
+    (good : ∀ t, GoodRows (product P) D φ (q.rows i t)) (Ψ : Functional) (o : Word) :
+    Respects P o ⊤ (observed (q.rows i) Ψ) :=
+  RowLog.respects_top (q := q.stream i) good Ψ o
 
 /-- A stage with a covered prefix suffices for each coordinate. Neither
 that stage nor the particular record used there needs to be recognized. -/

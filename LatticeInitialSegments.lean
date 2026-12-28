@@ -25,3 +25,6 @@ public import LatticeInitialSegments.PublishedTree
 public import LatticeInitialSegments.Checkpoints
 public import LatticeInitialSegments.LocalResolution
 public import LatticeInitialSegments.ResumeCall
+public import LatticeInitialSegments.ExtensionPolicy
+public import LatticeInitialSegments.StackCapture
+public import LatticeInitialSegments.FeedbackConvergence
