@@ -86,23 +86,16 @@ theorem retained (r : m.Run h) (g : m.Sound p) {s : ℕ} (a : p <+: h s) :
     rw [step,← e,g.advance_append]
     exact List.prefix_append _ _
 
-/-- Once the preceding instructions settle, the next instruction can need
-at most one replacement. This works even if that replacement is caused by
-data published during the very computation about to be discarded. -/
-theorem extend (r : m.Run h) (a : m.Permanent h p) :
-    ∃ e, m.Permanent h (p ++ [e]) := by
+/-- Keep track of the actual event that follows a sound prefix. If it
+needs correction, the permanent history uses the witness available at
+the first refutation after this occurrence. -/
+theorem settle_next (r : m.Run h) (g : m.Sound p) {t : ℕ} {e : E}
+    (pre : p ++ [e] <+: h t) :
+    ((∀ u, m.bad u e = false) ∧ m.Permanent h (p ++ [e])) ∨
+      ∃ u ≥ t, m.bad u e = true ∧ m.Permanent h (p ++ [m.fix u e]) := by
   classical
-  obtain ⟨g,s,xs,hxs⟩ := a
-  have more : ∃ t e, p ++ [e] <+: h t := by
-    cases xs with
-    | nil =>
-      obtain ⟨e,step⟩ := r.step s
-      refine ⟨s+1,e,?_⟩
-      rw [step,← hxs,g.advance_append,advance]
-    | cons e xs => exact ⟨s,e,xs,by simpa using hxs⟩
-  obtain ⟨t,e,pre⟩ := more
   by_cases ok : ∀ u, m.bad u e = false
-  · exact ⟨e,g.snoc ok,t,pre⟩
+  · exact .inl ⟨ok,g.snoc ok,t,pre⟩
   have bad : ∃ u, t ≤ u ∧ m.bad u e = true := by
     push Not at ok
     obtain ⟨u,hu⟩ := ok
@@ -123,8 +116,24 @@ theorem extend (r : m.Run h) (a : m.Permanent h p) :
       exact ⟨_,List.append_assoc _ _ _⟩
   obtain ⟨ys,d⟩ := keep b hb.1 le_rfl
   obtain ⟨v,step⟩ := r.step b
-  refine ⟨m.fix b e,g.snoc (m.fixed hb.2),b+1,?_⟩
+  refine .inr ⟨b,hb.1,hb.2,g.snoc (m.fixed hb.2),b+1,?_⟩
   rw [step,← d,List.append_assoc,g.advance_append,List.singleton_append,advance,ite_eq_left hb.2]
+
+/-- Once the preceding instructions settle, the next instruction can need
+at most one replacement. This works even if that replacement is caused by
+data published during the very computation about to be discarded. -/
+theorem extend (r : m.Run h) (a : m.Permanent h p) :
+    ∃ e, m.Permanent h (p ++ [e]) := by
+  obtain ⟨g,s,xs,hxs⟩ := a
+  have more : ∃ t e, p ++ [e] <+: h t := by
+    cases xs with
+    | nil =>
+      obtain ⟨e,step⟩ := r.step s
+      refine ⟨s+1,e,?_⟩
+      rw [step,← hxs,g.advance_append,advance]
+    | cons e xs => exact ⟨s,e,xs,by simpa using hxs⟩
+  obtain ⟨t,e,pre⟩ := more
+  rcases r.settle_next g pre with ⟨_,kept⟩ | ⟨_,_,_,kept⟩ <;> exact ⟨_,kept⟩
 
 theorem permanent_length (r : m.Run h) (n : ℕ) :
     ∃ p, p.length = n ∧ m.Permanent h p := by

@@ -23,3 +23,5 @@ public import LatticeInitialSegments.DegreeStatement
 public import LatticeInitialSegments.IntervalPresentation
 public import LatticeInitialSegments.PublishedTree
 public import LatticeInitialSegments.Checkpoints
+public import LatticeInitialSegments.LocalResolution
+public import LatticeInitialSegments.ResumeCall

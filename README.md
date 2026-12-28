@@ -563,10 +563,86 @@ The decoder never needs to recognize a true record or enumerate the records.
   computable publication run, the finite tree laws, sufficient records along
   the branch and no conflict modulo k above the installation stem.
 
-The remaining work includes producing the records by a local extension
-procedure, implementing the requirement scheduler and proving that its
-computable run satisfies these hypotheses, including unbounded progress.
-The avoidance and order requirements still need to be verified for that run.
+### Asking the parent for room
+
+The two negative replies correspond to Objectives 2 and 3 in
+[Remark 4.18](https://arxiv.org/pdf/0901.3876#page=31). One forces
+divergence, and the other restarts with no splitting modulo a strictly
+smaller label. In either case the request to the parent starts at the
+image of the **committed** word. It never needs to commit to a tentative
+leaf to ask a question about that leaf.
+
+* [LocalQueries.lean](LatticeInitialSegments/LocalQueries.lean) and
+  [LocalPair.lean](LatticeInitialSegments/LocalPair.lean) prove
+  `LIS.Full.pair_protocol`. One splitting question gives both endpoint
+  values. The meet and homogeneity chains each need at most three more
+  convergence questions. A difference on a k-edge refutes the current
+  promise and makes the procedure wait for revision.
+* [LocalLevel.lean](LatticeInitialSegments/LocalLevel.lean) and
+  [GrowRows.lean](LatticeInitialSegments/GrowRows.lean) refine a whole level
+  of N words in at most 7N² questions. A block may read an old coordinate.
+  All earlier rows, all lattice projections and earlier splits are preserved.
+* [CoverRequest.lean](LatticeInitialSegments/CoverRequest.lean) proves
+  `LIS.Full.cover_step` under the current no-conflict promise. If the old
+  height is n and the requested depth is d, the record is made at
+  H = max(n + 1, d). A successful parent call covers the images of every
+  eligible extension through depth d. The caller chooses its extension
+  afterwards. `Room.fixed` handles an intervening fixed map.
+* [ParentEvidence.lean](LatticeInitialSegments/ParentEvidence.lean) and
+  [Restart.lean](LatticeInitialSegments/Restart.lean) interpret answers on
+  partial logs, prove the two outcomes on a surviving parent, and connect
+  repeated coverage to the decoder via `Publication.capture_of_covered`.
+* [QueryTests.lean](LatticeInitialSegments/QueryTests.lean) and
+  [QueryMonitor.lean](LatticeInitialSegments/QueryMonitor.lean) check
+  finite witnesses uniformly in the functional index. The bounded scan
+  tests candidate snapshots against the current rows. Once a witness is
+  found it supplies a permanent correction, even if its two computations
+  came from different stages.
+* [LocalResolution.lean](LatticeInitialSegments/LocalResolution.lean)
+  proves that a batch or a reason for waiting is supported by finite
+  evidence. `wait_refutes` gives a correction to the earlier question that
+  installed the smaller label. `Batch.publish` connects a successful batch
+  to the suspension machine.
+
+### Computing and resuming one request
+
+For a fixed finite lattice presentation, the controller takes the saved
+rows, committed word, requested depth, label and list of positive replies.
+It can return a tentative batch, ask a question, or wait for revision.
+The bound of 7N² counts logical questions. There is no bound on the real
+stage at which a witness will appear.
+
+* [Dialogue.lean](LatticeInitialSegments/Dialogue.lean) defines `Drives`,
+  which verifies a particular function on every admissible reply history.
+  [FindMeet.lean](LatticeInitialSegments/FindMeet.lean) and
+  [FindHom.lean](LatticeInitialSegments/FindHom.lean) search computably
+  for the agreement label, meet interpolants and homogeneity maps. The
+  searches terminate even on malformed input.
+* [PairCorrect.lean](LatticeInitialSegments/PairCorrect.lean) proves
+  `pair_controller`. A successful pair consumes exactly seven replies.
+  [RowCorrect.lean](LatticeInitialSegments/RowCorrect.lean) verifies that
+  each update preserves all earlier splits.
+  [ExtensionProgram.lean](LatticeInitialSegments/ExtensionProgram.lean)
+  proves `LIS.Full.Dialogue.extension_controller` for a whole request.
+* [ReplayLimit.lean](LatticeInitialSegments/ReplayLimit.lean) proves
+  `LIS.Full.Dialogue.local_approximation`. The stage program sees just the
+  current parent rows, clock, functional index and fixed base in addition
+  to the request. Every return or wait already has finite evidence.
+  On any increasing log, even one that stops growing, the command settles.
+  A question left unanswered in the limit justifies its specific restart
+  or divergence.
+* [CallMonitor.lean](LatticeInitialSegments/CallMonitor.lean) and
+  [ResumeCall.lean](LatticeInitialSegments/ResumeCall.lean) connect the
+  controller to oldest-first revision. A fresh scan may find a smaller
+  witness code later. `Cursor.permanent` shows that after a sound prefix,
+  a recorded checkpoint either survives with a justified command or is
+  replaced by a permanent correction. Its actual witness advances the
+  saved computation by one reply.
+
+The global construction still needs to compute the composite parent logs,
+coordinate the saved calls with the stack of writers, and schedule the
+requirements across changes of finite presentation. Unbounded progress,
+order reflection and avoidance for that run remain to be proved.
 
 ## Separate question about the limit algebra
 
