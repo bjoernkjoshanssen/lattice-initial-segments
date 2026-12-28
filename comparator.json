@@ -1,0 +1,10 @@
+{
+  "challenge_module": "SegmentsChallenge",
+  "solution_module": "SegmentsSolution",
+  "theorem_names": [
+    "Segments.below_first_jump",
+    "Segments.below_prescribed_degree",
+    "Segments.jump_exists"
+  ],
+  "permitted_axioms": ["propext", "Classical.choice", "Quot.sound"]
+}
