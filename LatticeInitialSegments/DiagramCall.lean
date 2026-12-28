@@ -39,7 +39,7 @@ theorem decode {hp : Computable₂ p} {a : Decision} {x y : Word}
 requirement round the current route is left in place. The continuation
 can read the new phase and book from the last event. -/
 structure Finished (R : Test) (gen : Switch.Description → Program) (hp : Computable₂ p)
-    (other : Policy) (b : Job) (t u : ℕ) : Prop where
+    (other : Policy) (b : Job) (t u family : ℕ) : Prop where
   later : t < u
   same : out p u = out p t
   clock : (returned gen (top (history p u))).1 = b.1+1
@@ -47,6 +47,10 @@ structure Finished (R : Test) (gen : Switch.Description → Program) (hp : Compu
   step : Transition R b.1 b.2.2.1 b.2.1
     (returned gen (top (history p u))).2.2.1 (returned gen (top (history p u))).2.1
   control : p u (run p u) = other u (run p u)
+  saved : ∃ a x, returned gen (top (history p u)) = next gen (b,a) x ∧
+    (Switch.space ((bits b.2.2.1).take a.1)).Legal x ∧
+    ((publication hp).parent (route b.2.2 a.1)).Maps x (out p t)
+  key : (TrialJump.key (top (history p u))).1 = family
 
 private theorem repaired {hp : Computable₂ p} {a : Decision} {x : Word}
     (compiler : Switch.Compiles gen) (ready : Ready hp b t)
@@ -55,8 +59,8 @@ private theorem repaired {hp : Computable₂ p} {a : Decision} {x : Word}
     (seen : ((publication hp).parent (route b.2.2 a.1)).Maps x (out p t))
     (done : Repair.Done hp j (request b a) (out p t) x u)
     (later : t < u) (ctrl : p u (run p u) = other u (run p u)) :
-    Finished R gen hp other b t u := by
-  refine ⟨later,done.stem,?_,?_,?_,ctrl⟩
+    Finished R gen hp other b t u j := by
+  refine ⟨later,done.stem,?_,?_,?_,ctrl,⟨a,x,decode done,hx,seen⟩,?_⟩
   · rw [decode done]; rfl
   · rw [decode done]
     refine ⟨done.clean,?_,?_⟩
@@ -68,11 +72,12 @@ private theorem repaired {hp : Computable₂ p} {a : Decision} {x : Word}
   · rw [decode done]
     simp only [next]
     exact transition (R := R) (s := b.1) (b := b.2.2) (phase := b.2.1) (gen := gen) (a := a) good x
+  · simp only [done.event,TrialJump.key,Repair.tag,unpack_encode]
 
 theorem finish (compiler : Switch.Compiles gen) (scans : Scans R e c)
     (hp : Computable₂ (serve j e c other)) (ready : Ready hp b t)
     (ins : serve j e c other t (run (serve j e c other) t) = beginScan j c b) :
-    ∃ u, Finished R gen hp other b t u := by
+    ∃ u, Finished R gen hp other b t u (j+1) := by
   let p := serve j e c other
   have retry : TrialJump.Retries p j c := Repair.retries TrialJump.retries
   obtain ⟨s,n,back,h⟩ := scans j p hp retry (input b) (encode b) t ready.clean
