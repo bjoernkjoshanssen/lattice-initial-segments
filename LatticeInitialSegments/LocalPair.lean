@@ -28,7 +28,7 @@ variable {P} {o s t : Word} {k m : L}
 def Edge.seen (E : Evidence) (e : Edge P s m) :=
   E.holds (s ++ e.x) e.input e.left ∧ E.holds (s ++ e.y) e.input e.right
 
-private theorem append_project {x y : Word} (e : P.unionTable.project k x =
+theorem append_project {x y : Word} (e : P.unionTable.project k x =
     P.unionTable.project k y) (v : Word) :
     P.unionTable.project k (x ++ v) = P.unionTable.project k (y ++ v) := by
   simp only [Table.project,List.map_append] at e ⊢
@@ -103,7 +103,7 @@ def SeparatesPair {j : ℕ} (s t : Word) (p q : P.Letter j) (E : Evidence)
     (f : P.Letter j → Word) :=
   P.Prolongs (product P) j s.length f ∧ E.Clash (s ++ f p) (t ++ f q)
 
-private theorem prolong {j n : ℕ} {f : P.Letter j → Word} {ν : Word}
+theorem prolong {j n : ℕ} {f : P.Letter j → Word} {ν : Word}
     (b : P.Block j (fun i => s.length + i) n f) (hv : Tail P (s.length+n) 0 ν) :
     P.Prolongs (product P) j s.length (fun a => f a ++ ν) := by
   refine ⟨fun a d => by simp [(b.1 a).1,(b.1 d).1],?_,?_⟩
