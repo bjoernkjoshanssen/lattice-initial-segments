@@ -48,7 +48,39 @@ theorem Status.resolve {cmd : Command L A} (a : Status P o k R E True cmd)
   | converge s h z pre hs le room no =>
     exact .inr ⟨s,pre,hs,.inr ⟨h,le,room,z,no trivial⟩⟩
 
+theorem Drives.current (d : Drives P o k R f n C) (known : C E) :
+    Status P o k R E False (f []) := by
+  cases d with
+  | done a out ok => rw [out]; exact .done a (ok _ known)
+  | impossible no => exact (no _ known).elim
+  | wait out no => rw [out]; exact .wait (no _ known)
+  | split s l out pre hs lt room _ => rw [out]; exact .split s l pre hs lt room False.elim
+  | converge s h z out pre hs le room _ =>
+    rw [out]; exact .converge s h z pre hs le room False.elim
+
 variable [Primcodable L] {codes : Codes} {src : Query.Source} {log : ℕ → List Rows}
+
+/-- A single positive transition can be taken with the witness actually
+found at that stage. There is no minimality condition on its code. -/
+theorem Drives.advance (d : Drives P o k R f n C) (ok : CorrectCodes P codes)
+    (known : C (evidence src log)) {l : List Rows} {s t i : ℕ} (p : l <+: log s)
+    (hit : answer codes (src,l,t) (f []) = some i) :
+    ∃ m D, n = m+1 ∧ Drives P o k R (fun h => f (i :: h)) m D ∧ D (evidence src log) := by
+  cases d with
+  | done a out _ => rw [out] at hit; contradiction
+  | impossible no => exact (no _ known).elim
+  | wait out _ => rw [out] at hit; contradiction
+  | split r j out _ _ _ _ yes =>
+    rw [out] at hit
+    obtain ⟨u,⟨z,⟨v,a,x⟩,w,b,y⟩,pu,⟨hv,hw,eq,ne,va,wb⟩,rfl⟩ :=
+      ok.split.reply_sound (x := (l,t,src,r,j)) hit
+    exact ⟨_,_,rfl,yes v w z a b x y hv hw eq ne,
+      known,va.seen (pu.trans p),wb.seen (pu.trans p)⟩
+  | converge r h z out _ _ _ _ yes =>
+    rw [out] at hit
+    obtain ⟨u,⟨w,a,x⟩,pu,⟨hw,wa⟩,rfl⟩ :=
+      ok.converge.reply_sound (x := (l,t,src,(r,h),z)) hit
+    exact ⟨_,_,rfl,yes w a x hw,known,wa.seen (pu.trans p)⟩
 
 /-- The snapshot may equally well be a prefix of the rows at some stage
 of a longer history. This lets the same proof certify an early batch in
@@ -56,44 +88,14 @@ the union, even if the monitor later finds another witness. -/
 theorem Drives.safe (d : Drives P o k R f n C) (ok : CorrectCodes P codes)
     (known : C (evidence src log)) {l : List Rows} {s : ℕ} (p : l <+: log s) (t fuel : ℕ) :
     Status P o k R (evidence src log) False (f (replay f (answer codes (src,l,t)) fuel)) := by
-  induction d generalizing fuel with
-  | done a out valid =>
-    rw [replay_none (by rw [out]; rfl),out]
-    exact .done a (valid _ known)
-  | impossible no => exact (no _ known).elim
-  | wait out no =>
-    rw [replay_none (by rw [out]; rfl),out]
-    exact .wait (no _ known)
-  | @split play _ _ r j out pre hs lt room _ ih =>
-    have pending : Status P o k R (evidence src log) False (play []) := by
-      rw [out]
-      exact .split r j pre hs lt room False.elim
-    cases fuel with
-    | zero => exact pending
-    | succ m =>
-      cases h : answer codes (src,l,t) (play []) with
-      | none => rw [replay_none h]; exact pending
-      | some i =>
-        rw [replay_cons h]
-        rw [out] at h
-        obtain ⟨u,⟨z,⟨v,a,x⟩,w,b,y⟩,pu,⟨hv,hw,eq,ne,va,wb⟩,rfl⟩ :=
-          ok.split.reply_sound (x := (l,t,src,r,j)) h
-        exact ih v w z a b x y hv hw eq ne
-          ⟨known,va.seen (pu.trans p),wb.seen (pu.trans p)⟩ m
-  | @converge play _ _ r h z out pre hs le room _ ih =>
-    have pending : Status P o k R (evidence src log) False (play []) := by
-      rw [out]
-      exact .converge r h z pre hs le room False.elim
-    cases fuel with
-    | zero => exact pending
-    | succ m =>
-      cases hit : answer codes (src,l,t) (play []) with
-      | none => rw [replay_none hit]; exact pending
-      | some i =>
-        rw [replay_cons hit]
-        rw [out] at hit
-        obtain ⟨u,⟨w,a,x⟩,pu,⟨hw,wa⟩,rfl⟩ :=
-          ok.converge.reply_sound (x := (l,t,src,(r,h),z)) hit
-        exact ih w a x hw ⟨known,wa.seen (pu.trans p)⟩ m
+  induction fuel generalizing f n C with
+  | zero => exact d.current known
+  | succ m ih =>
+    cases hit : answer codes (src,l,t) (f []) with
+    | none => rw [replay_none hit]; exact d.current known
+    | some i =>
+      obtain ⟨_,_,_,next,g⟩ := d.advance ok known p hit
+      rw [replay_cons hit]
+      exact ih next g
 
 end LIS.Full.Dialogue
