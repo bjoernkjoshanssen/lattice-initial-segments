@@ -66,13 +66,16 @@ variable [Lattice L] [BoundedOrder L] [Finite L] [Nontrivial L]
   {d : ℕ} (P : Code.Presentation L d)
 
 /-- Correctness of one *specified* function on all prefixes of all possible
-positive transcripts. Negative outcomes still have the interpretation of
+positive transcripts. A return consumes exactly the indicated number of
+replies. An inconsistent transcript has no obligations. Negative outcomes
+still have the interpretation of
 `Protocol`. The empty words supplied in the erasure proof below are unused
 witness metadata. Real corrections can carry arbitrary published prefixes. -/
 inductive Drives (o : Word) (k : L) (R : Evidence → A → Prop) :
     Play L A → ℕ → (Evidence → Prop) → Prop where
-  | done {f n C} (a : A) (out : f [] = Dialogue.done a) (ok : ∀ E, C E → R E a) :
-      Drives o k R f n C
+  | done {f C} (a : A) (out : f [] = Dialogue.done a) (ok : ∀ E, C E → R E a) :
+      Drives o k R f 0 C
+  | impossible {f n C} (no : ∀ E, ¬ C E) : Drives o k R f n C
   | wait {f n C} (out : f [] = none) (refuted : ∀ E, C E → ¬ Respects P o k E) :
       Drives o k R f n C
   | split {f n C} (s : Word) (l : L) (out : f [] = Dialogue.split s l)
@@ -95,6 +98,7 @@ variable {P} {o : Word} {k : L} {R : Evidence → A → Prop} {f : Play L A}
 theorem Drives.erase (h : Drives P o k R f n C) : Protocol P o k R n C := by
   induction h with
   | done a _ ok => exact .done a ok
+  | impossible no => exact .wait fun E h => (no E h).elim
   | wait _ no => exact .wait no
   | split s l _ p hs lt room _ ih =>
     exact .split s l p hs lt room fun u v z a b => ih u v z a b [] []
@@ -105,6 +109,7 @@ theorem Drives.weaken {D : Evidence → Prop} (h : Drives P o k R f n C)
     (le : ∀ E, D E → C E) : Drives P o k R f n D := by
   induction h generalizing D with
   | done a out ok => exact .done a out fun _ e => ok _ (le _ e)
+  | impossible no => exact .impossible fun E e => no E (le E e)
   | wait out no => exact .wait out fun _ e => no _ (le _ e)
   | split s l out p hs lt room _ ih =>
     exact .split s l out p hs lt room fun u v z a b x y hu hv eq ne =>
