@@ -31,3 +31,4 @@ public import LatticeInitialSegments.FeedbackConvergence
 public import LatticeInitialSegments.DiagramSegment
 public import LatticeInitialSegments.RoomRestart
 public import LatticeInitialSegments.PriorityTraversal
+public import LatticeInitialSegments.StrictInitialSegment
