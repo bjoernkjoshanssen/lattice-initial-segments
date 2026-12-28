@@ -56,14 +56,14 @@ theorem diagonal (D : Rounds C R hp) (done : MeetsD D) (P : Diagram.Paths D.toTr
   rwa [image]
 
 theorem realization {L : Type} [SemilatticeSup L] [BoundedOrder L] (iso : Limit R ≃o L)
-    (D : Rounds C R hp) (done : MeetsD D) (P : Diagram.Paths D.toTrace) :
+    {T : Diagram.Trace R hp} (P : Diagram.Paths T) (d : P.Diagonal) (split : P.Splitting) :
     degree P.G ≤ Post.degreeJump ⊥ ∧ Nonempty (L ≃o Set.Iic (degree P.G)) := by
   constructor
   · change degree P.G ≤ Post.degreeJump (degree Post.zero)
     rw [Post.degreeJump_degree]
     exact P.bound
   have reflect {a b : L} (le : P.interpret iso a ≤ P.interpret iso b) :=
-    P.reflects iso (diagonal D done P) le
+    P.reflects iso d le
   let f : L → Set.Iic (degree P.G) := fun a =>
     ⟨P.interpret iso a,((P.interpret iso).monotone le_top).trans (P.top iso).le⟩
   have inj : Function.Injective f := by
@@ -72,7 +72,7 @@ theorem realization {L : Type} [SemilatticeSup L] [BoundedOrder L] (iso : Limit 
     exact le_antisymm (reflect eq.le) (reflect eq.ge)
   have onto : Function.Surjective f := by
     rintro ⟨g,hg⟩
-    rw [← range_eq P (D.splitting P) iso] at hg
+    rw [← range_eq P split iso] at hg
     obtain ⟨a,rfl⟩ := hg
     exact ⟨a,rfl⟩
   exact ⟨⟨Equiv.ofBijective f ⟨inj,onto⟩,fun {_ _} =>
