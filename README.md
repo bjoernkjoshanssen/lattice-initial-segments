@@ -515,8 +515,11 @@ The declarations in this section use the namespace `LIS.Guess`.
 
 The target here is to realize every Σ⁰₃-presentable bounded upper semilattice
 as [0, g] for some g < 0′. The theorem at the top of this README still requires
-x ≥ 0″. The following results address local computation, the call stack,
-and revision in the new construction.
+x ≥ 0″. For nontrivial L the interleaved construction below now gives
+a real G of degree g ≤ 0′ whose projection map preserves both bounds
+and joins and has **range exactly [0, g]**. Distinct elements of L may
+still collapse to the same degree. Order reflection and strict avoidance
+remain open for this construction.
 
 ### Local computation
 
@@ -641,6 +644,16 @@ stage at which a witness will appear.
 
 ### The call stack and the publication log
 
+Each growing tree has a writer number i. At real stage t the finite tree
+visible under that number is `P.rows i t`. A row gives the images of all
+legal inputs at one level. To **publish** is to append a batch of completed
+rows. For example, a writer with levels 0 through 3 can prepare levels 4
+and 5 while asking its parent for room. If the parent interrupts, the
+private batch can disappear. If the writer publishes first, levels 4 and 5
+remain available even if the attempt is later abandoned. In Lean the
+structure [Publication](LatticeInitialSegments/PublishedTree.lean)
+records the entire run, including all writers and stages.
+
 A revision rewinds the history and restores the caller's unfinished
 writers. **Published rows persist.** A saved question refers to its parent
 by a list of fixed programs and growing identifiers. Looking up those
@@ -686,6 +699,106 @@ the parent publish that row. A computation on the row overturns the answer.
 The instructions that produced the row disappear from the history, the
 row survives, and the restored child publishes its own root.
 
+### Changing finite lattices on the machine
+
+[LIS.Full.Diagram.Pilot.projections](LatticeInitialSegments/DiagramDegrees.lean)
+runs the entire diagram for any nontrivial Σ⁰₃-presentable bounded upper
+semilattice L. The policy starts with an empty history. After each new or
+replacement switch it waits for the image of the one-letter word [0] and
+commits the new suffix. This is a test of the scheduler with a simple
+growth instruction in place of the degree requirements.
+
+* [JumpReturn.lean](LatticeInitialSegments/JumpReturn.lean) runs a partial
+  0′-recursive action on its promised inputs. A finite trial specifies a
+  use and a stage of the jump approximation. The monitor rejects a missing
+  answer or a later change below the use. This lets
+  [DiagramScan.lean](LatticeInitialSegments/DiagramScan.lean) reuse the
+  bounded scan from forcing at every node.
+* [StandardSwitch.lean](LatticeInitialSegments/StandardSwitch.lean) and
+  [SwitchProgram.lean](LatticeInitialSegments/SwitchProgram.lean) keep
+  the standard product at every node. If an embedding of the next letter
+  needs a later table in the older product, zeros are inserted immediately
+  before that letter. The empty word maps to the prescribed stem. The
+  projection equivalence uses the actual transition map, even when two
+  labels acquire the same image.
+* An erroneous jump trial causes revision. A genuine failure of a positive
+  diagram guess changes the switch at the **current** physical stem.
+  [DiagramCall.lean](LatticeInitialSegments/DiagramCall.lean) proves that
+  the machine retires younger writers, finds the current preimage in the
+  saved route and continues at the correct logical round. The preimage
+  search only needs a published image of that stem.
+* [DiagramFactors.lean](LatticeInitialSegments/DiagramFactors.lean) proves
+  that this last condition persists when a legal image is committed in
+  the youngest route. It suffices to factor adjacent routes through
+  partial logs satisfying the finite tree laws. This invariant survives
+  installing a growing frame, truncating the stack and changing lattices.
+* [DiagramTraversal.lean](LatticeInitialSegments/DiagramTraversal.lean)
+  verifies the infinite test. The logical rounds occur at strictly
+  increasing sound stages of one computable run. Lemma 4.3 gives
+  unbounded growth and stabilization of each saved route along the true
+  path. The policy never has to recognize these stages.
+
+### Recursive requests across changing lattices
+
+[LIS.Full.Splitting.Cover.Position.cover](LatticeInitialSegments/RoomReturn.lean)
+verifies one request on the real machine. Start at a sound history with
+a covered input x, its physical image as the current commitment and the
+corresponding active writers. The chain can mix diagram switches, fixed
+cones and growing writers. At a strictly later sound stage one of two
+things has happened.
+
+* On success the physical stem is unchanged. **Every** legal extension
+  of x through the requested depth has published images and coverage
+  throughout the chain. The caller can now choose one.
+  [Position.choose](LatticeInitialSegments/RoomCommit.lean) proves that
+  a strict extension gives strict physical growth.
+* On interruption the machine has discarded all pending work and
+  committed the selected word through the remaining older frames. The
+  new physical stem extends the old one, possibly with equality. There
+  are strictly fewer active writers at this point. The reply contains
+  the saved ticket and either the smaller label or the divergence input.
+
+The proof uses the following parts of the machine.
+
+* [StageLabels.lean](LatticeInitialSegments/StageLabels.lean),
+  [StageHomogeneity.lean](LatticeInitialSegments/StageHomogeneity.lean)
+  and [StageMonitors.lean](LatticeInitialSegments/StageMonitors.lean)
+  compute the local choices and test programs uniformly in the diagram
+  node. [NumberedPlays.lean](LatticeInitialSegments/NumberedPlays.lean)
+  proves that using numerical labels preserves the dialogue. On
+  correction [Engine.finish](LatticeInitialSegments/SplittingReturn.lean)
+  uses the original node and the original writer bases.
+* [RoomProgram.lean](LatticeInitialSegments/RoomProgram.lean) and
+  [RoomStack.lean](LatticeInitialSegments/RoomStack.lean) implement and
+  verify both passes through the stack. Each growing frame reads its
+  actual rows on entry. Both kinds of recursive call start from the
+  image of the current commitment. A batch stays private until the
+  older frames grant room. Publication then runs oldest first. An
+  older interruption supersedes a younger one, even during the call
+  to secure the younger interruption.
+* [RoomRestart.lean](LatticeInitialSegments/RoomRestart.lean) supplies
+  one computable controller for calls and writer allocation. The
+  invariant `Wired` says each writer saved the route through the older
+  frames. Given this invariant, `Stopped.restart` uses the smaller
+  label from the reply and the accumulated base. `Stopped.divergence`
+  retains the exact input on which convergence failed.
+* [RoomReady.lean](LatticeInitialSegments/RoomReady.lean) states the
+  hypotheses explicitly. Coverage is needed at the current word.
+  No conflict modulo the label is required above the writer's **root**,
+  since the decoder can consult records outside the current cone.
+* [TreeOwners.lean](LatticeInitialSegments/TreeOwners.lean) records the
+  lattice node at allocation, even if a later revision removes the
+  allocation from the visible history.
+  [TreeTest.lean](LatticeInitialSegments/TreeTest.lean) checks legality,
+  preservation and reflection of the prefix order, uniform image length
+  on each level and transfer of all lattice congruences.
+  [SafePolicy.lean](LatticeInitialSegments/SafePolicy.lean) runs this
+  computable test on the old rows together with the proposed batch.
+  [Checked.all](LatticeInitialSegments/PublicationSafety.lean) proves
+  the four laws at every real stage, including speculative writes.
+  [At.publish](LatticeInitialSegments/RoomStages.lean) proves the test
+  accepts the batches produced on a sound call.
+
 ### From permanent commitments to degrees
 
 [MachineLimit.lean](LatticeInitialSegments/MachineLimit.lean) proves that
@@ -697,10 +810,65 @@ tree laws and no conflict modulo k above its root, the proof recovers the
 source branch and identifies the degree of a total output on G with the
 corresponding projection. Totality of the parent tree follows in the proof.
 
-What remains is to schedule the requirements and recursive requests for
-coverage uniformly as the finite presentation changes, and prove growth,
-coverage and the necessary promises on the surviving attempts. The
-embedding still needs order reflection, and avoidance must give g < 0′.
+[DiagramFusion.lean](LatticeInitialSegments/DiagramFusion.lean) recovers
+compatible source paths from the surviving routes. Given unbounded growth,
+the intermediate factors on the true path are total, even if they were
+initially partial. The projection degrees therefore agree under all the
+transition maps and give a well-defined map from L to [0, deg(G)].
+
+[DiagramSegment.lean](LatticeInitialSegments/DiagramSegment.lean) connects
+a covered splitting attempt to this map. Its theorem
+`LIS.Full.Diagram.Paths.initialSegment` gives the desired isomorphism and
+strict bound **conditional on** three requirements.
+
+* **D**. Every reduction between two projections at the same depth
+  must be witnessed by the order at some later depth.
+* **S**. Every numbered functional total on G has the degree of a
+  projection at some depth.
+* **N**. No numbered functional computes 0′ from G.
+
+[RoomRoutes.lean](LatticeInitialSegments/RoomRoutes.lean) proves that
+the physical image computed immediately from a covered stack is eventually
+visible in the corresponding composite log. Using this,
+[LIS.Full.Splitting.Cover.splitting](LatticeInitialSegments/RoomCapture.lean)
+derives **S** if every functional settles. A divergence cone must recur
+at arbitrarily long commitments, or the same writer must recur there
+and occur in the surviving route at its depth. Younger frames may vary.
+The proof recovers coverage and the required factor through the older
+route from these occurrences.
+
+### Splitting on the changing diagram
+
+[PriorityProgram.lean](LatticeInitialSegments/PriorityProgram.lean)
+interleaves diagram scans with the splitting requirements. Depth e+1
+holds a switch followed by the current outcome for functional e. On a
+fresh switch or a corrected bit the controller starts at the top of the
+child lattice. A clean resume requests room for one more letter. On
+success it commits the extension by zero. On interruption it keeps the
+issuer's switch and older frames, discards younger attempts and uses the
+reply to start at a strictly smaller label or fix a divergence cone.
+
+* [PriorityScan.lean](LatticeInitialSegments/PriorityScan.lean) recovers
+  an input for the current stem through the retained frames.
+  [AttemptCut.lean](LatticeInitialSegments/AttemptCut.lean) locates the
+  exact attempt named by a recursive refusal.
+  [Drives.advance](LatticeInitialSegments/PriorityAdvance.lean) proves
+  each round of the computable scheduler reaches a later sound stage.
+* [RankedStability.lean](LatticeInitialSegments/RankedStability.lean)
+  extends the finite injury argument. A diagram correction can reset
+  the rank. While the bit stays fixed, an interruption must lower it.
+  A live attempt at k has rank 1 + |↓k|, and divergence has rank zero.
+  The entire saved entry at each true depth eventually persists.
+* [RankedRounds.lean](LatticeInitialSegments/RankedRounds.lean) derives
+  unbounded growth, recurrence, fusion and **S** from these local rules.
+  [PriorityTraversal.lean](LatticeInitialSegments/PriorityTraversal.lean)
+  proves `LIS.Full.Splitting.Priority.scheduler_splitting` for the
+  actual policy and `LIS.Full.Splitting.Priority.projections` for every
+  nontrivial Σ⁰₃-presentable bounded upper semilattice.
+
+The remaining task is to add **D** and **N** while preserving the
+progress and stabilization proofs for **S**. The current range theorem
+alone allows even a constant map with g = 0.
 
 ## Separate question about the limit algebra
 

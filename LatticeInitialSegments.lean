@@ -28,3 +28,6 @@ public import LatticeInitialSegments.ResumeCall
 public import LatticeInitialSegments.ExtensionPolicy
 public import LatticeInitialSegments.StackCapture
 public import LatticeInitialSegments.FeedbackConvergence
+public import LatticeInitialSegments.DiagramSegment
+public import LatticeInitialSegments.RoomRestart
+public import LatticeInitialSegments.PriorityTraversal
