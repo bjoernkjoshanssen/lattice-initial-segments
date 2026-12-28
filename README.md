@@ -726,6 +726,58 @@ growth instruction in place of the degree requirements.
   unbounded growth and stabilization of each saved route along the true
   path. The policy never has to recognize these stages.
 
+### Recursive requests across changing lattices
+
+[LIS.Full.Splitting.Cover.Position.cover](LatticeInitialSegments/RoomReturn.lean)
+verifies one request on the real machine. Start at a sound history with
+a covered input x, its physical image as the current commitment and the
+corresponding active writers. The chain can mix diagram switches, fixed
+cones and growing writers. At a strictly later sound stage one of two
+things has happened.
+
+* On success the physical stem is unchanged. **Every** legal extension
+  of x through the requested depth has published images and coverage
+  throughout the chain. The caller can now choose one.
+  [Position.choose](LatticeInitialSegments/RoomCommit.lean) proves that
+  a strict extension gives strict physical growth.
+* On interruption the machine has discarded all pending work and
+  committed the selected word through the remaining older frames. The
+  new physical stem extends the old one, possibly with equality. There
+  are strictly fewer active writers at this point. The reply contains
+  the saved ticket and either the smaller label or the divergence input.
+
+The proof uses the following parts of the machine.
+
+* [StageLabels.lean](LatticeInitialSegments/StageLabels.lean),
+  [StageHomogeneity.lean](LatticeInitialSegments/StageHomogeneity.lean)
+  and [StageMonitors.lean](LatticeInitialSegments/StageMonitors.lean)
+  compute the local choices and test programs uniformly in the diagram
+  node. [NumberedPlays.lean](LatticeInitialSegments/NumberedPlays.lean)
+  proves that using numerical labels preserves the dialogue. On
+  correction [Engine.finish](LatticeInitialSegments/SplittingReturn.lean)
+  uses the original node and the original writer bases.
+* [RoomProgram.lean](LatticeInitialSegments/RoomProgram.lean) and
+  [RoomStack.lean](LatticeInitialSegments/RoomStack.lean) implement and
+  verify both passes through the stack. Each growing frame reads its
+  actual rows on entry. Both kinds of recursive call start from the
+  image of the current commitment. A batch stays private until the
+  older frames grant room. Publication then runs oldest first. An
+  older interruption supersedes a younger one, even during the call
+  to secure the younger interruption.
+* [RoomRestart.lean](LatticeInitialSegments/RoomRestart.lean) supplies
+  one computable controller for calls and writer allocation. The
+  invariant `Wired` says each writer saved the route through the older
+  frames. Given this invariant, `Stopped.restart` uses the smaller
+  label from the reply and the accumulated base. `Stopped.divergence`
+  retains the exact input on which convergence failed.
+* [RoomReady.lean](LatticeInitialSegments/RoomReady.lean) states the
+  hypotheses explicitly. Coverage is needed at the current word.
+  No conflict modulo the label is required above the writer's **root**,
+  since the decoder can consult records outside the current cone.
+  The finite tree laws must hold on the publication log, including
+  future speculative writes. Verifying this last invariant for the
+  complete policy is still open.
+
 ### From permanent commitments to degrees
 
 [MachineLimit.lean](LatticeInitialSegments/MachineLimit.lean) proves that
@@ -754,12 +806,22 @@ strict bound **conditional on** three requirements.
   projection at some depth.
 * **N**. No numbered functional computes 0′ from G.
 
-The remaining task is to run these requirements together on the machine.
-In particular the splitting controller must work uniformly in the changing
-presentation, handle recursive requests for room and interruptions, and
-prove growth, coverage and the no-conflict promises on surviving attempts.
-The test policy alone gives no guarantee that distinct labels have distinct
-degrees.
+[RoomRoutes.lean](LatticeInitialSegments/RoomRoutes.lean) proves that
+the physical image computed immediately from a covered stack is eventually
+visible in the corresponding composite log. Using this,
+[LIS.Full.Splitting.Cover.splitting](LatticeInitialSegments/RoomCapture.lean)
+derives **S** if every functional settles. A divergence cone must recur
+at arbitrarily long commitments, or the same writer must recur there
+and occur in the surviving route at its depth. Younger frames may vary.
+The proof recovers coverage and the required factor through the older
+route from these occurrences.
+
+The priority construction still has to schedule D, S and N together,
+verify safety of speculative publications, and prove unbounded growth
+and stabilization under both diagram changes and interruptions.
+Termination of a single request does not yet prove that each requirement
+settles. The growth-only test policy gives no guarantee that distinct
+labels have distinct degrees.
 
 ## Separate question about the limit algebra
 
