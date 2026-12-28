@@ -1,0 +1,137 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/99c678e569c7c4c0772db297c5ddd5e4c9b6322e/schema/v0.4.schema.json
+version: "v0.4"
+project:
+  name: "Two initial segment theorems for the Turing degrees"
+  description: >-
+    Which countable orders can occur as the entire collection of Turing
+    degrees below a single degree g? We prove two realization theorems for
+    bounded upper semilattices L. First, every Σ⁰₃-presentable L is order
+    isomorphic to [0, g] for some g strictly below 0′. Second, for every
+    Turing degree x at least 0″, every Σ⁰₂(x)-presentable L is order
+    isomorphic to [0, g] for some g strictly below x. Both results allow
+    repeated names for elements and require no meet operation. The proofs
+    represent finite lattices by equivalence relations and use projections
+    of a path to represent the desired degrees. For the first theorem a
+    computable approximation coordinates diagonalization and splitting
+    on growing trees. For the second, a forcing construction uses the
+    prescribed degree x. In both cases every degree below the endpoint
+    is accounted for.
+  authors: ["Bjørn Kjos-Hanssen"]
+  responsible_maintainers: ["Bjørn Kjos-Hanssen"]
+  license: "Apache-2.0"
+
+classification:
+  arxiv: ["math.LO"]
+  msc2020: ["03D28", "03D25", "03B35"]
+
+sources:
+  - title: "Lattice initial segments of the Turing degrees"
+    authors: ["Bjørn Kjos-Hanssen"]
+    type: "paper"
+    id: "https://arxiv.org/abs/0901.3876v2"
+    location: "Abstract and Theorem 4.31"
+    relationship: "independently-proves"
+    note: >-
+      Theorem 4.31 gives the non-strict first-jump bound. We retain
+      the finite lattice and splitting ideas and replace the coordination
+      of the priority construction. Adjoining a greatest element and
+      restricting the resulting interval gives the strict bound.
+  - title: "Lattice initial segments of the Turing degrees"
+    authors: ["Bjørn Kjos-Hanssen"]
+    type: "paper"
+    location: "Author's manuscript LIS-above-0pp-2.pdf, Definition 2.30 and Theorems 1.1 and 4.1"
+    relationship: "formalizes"
+    note: >-
+      The manuscript supplied by the author is the source for the forcing
+      theorem with prescribed bound x. The numbering is specific to this
+      manuscript and differs from arXiv:0901.3876v2.
+  - title: "Full approximation below the halting degree"
+    type: "other"
+    relationship: "adapts"
+    id: "sha256:84ed223f064c614ae6d6f8740573f9da3b97317c660a31716ff424ab49c5637c"
+    location: "Unpublished proof proposal prepared during this project"
+    note: >-
+      ChatGPT proposed a replacement for the message-passing argument.
+      The repository develops the final construction and its verification.
+  - title: "Lattice initial segments of the hyperdegrees"
+    authors: ["Bjørn Kjos-Hanssen", "Richard A. Shore"]
+    type: "paper"
+    relationship: "background"
+    id: "https://arxiv.org/abs/1408.3147"
+    location: "Propositions 5.5 and 5.6, finite table extensions"
+
+status:
+  scope: >-
+    Both theorems concern the full order of degrees of total oracles.
+    The preorder on names is c.e. in the specified oracle and join on
+    names is computable in it. These oracles are 0″ and X′ respectively,
+    where X represents x. The two realization statements and existence
+    of a universal jump are proved. The three statement placeholders
+    in SegmentsChallenge.lean are excluded from proof counts.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "Segments.below_first_jump"
+      file: "SegmentsSolution.lean"
+      comparator_config: "comparator.json"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+    - declaration: "Segments.below_prescribed_degree"
+      file: "SegmentsSolution.lean"
+      comparator_config: "comparator.json"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "manual"
+      tool_setup: >-
+        Bjørn Kjos-Hanssen supplied the mathematical sources, specified
+        the results and bounds, directed the investigation and maintains
+        the development.
+    - method: "agent"
+      models: ["OpenAI ChatGPT", "OpenAI Codex"]
+      framework: "ChatGPT with Lean and GitHub tools"
+      tool_setup: >-
+        The agents developed the alternative full approximation argument,
+        supplied intermediate mathematical arguments, wrote the Lean proofs
+        for both results, ran checks and prepared the registry submission.
+      prompting_notes: >-
+        The author requested a formalization of the forcing argument and
+        then a direct proof below the first jump, encouraging investigation
+        of the difficult interactions between priority requirements.
+
+fidelity:
+  divergences: >-
+    The formal proof below the first jump uses nested calls, permanent
+    publication of finite tree levels and correction of provisional
+    answers. It establishes the realization theorem independently of the
+    correctness of the earlier message-passing details. The formal claims
+    do not include converses characterizing which intervals are lattices.
+    The forcing proof uses finite table constructions and an explicit
+    analysis of the computation of the changing lattice diagram.
+review:
+  status: "self-assessed"
+  notes: >-
+    Both underlying proofs were merged by the maintainer. Local checks
+    include Lean builds, axiom inspection and kernel replay of the proof
+    library. No independent human refereeing of the Lean proofs is claimed.
+
+alignment:
+  namespace: "Segments"
+  statements:
+    - source: "Theorem 4.31 of arXiv:0901.3876v2 with the strict-bound corollary"
+      lean: "Segments.below_first_jump"
+      module: "SegmentsSolution"
+      status: "proved"
+    - source: "Theorem 1.1 of the prescribed-bound manuscript"
+      lean: "Segments.below_prescribed_degree"
+      module: "SegmentsSolution"
+      status: "proved"
+    - source: "Universal oracle halting set"
+      lean: "Segments.jump_exists"
+      module: "SegmentsSolution"
+      status: "proved"

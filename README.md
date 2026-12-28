@@ -39,6 +39,44 @@ theorem sigma_three_initial_segment {L : Type} [SemilatticeSup L] [BoundedOrder 
     ∃ g : TotalDegree, g < Post.degreeJump ⊥ ∧ Nonempty (L ≃o Set.Iic g)
 ```
 
+### Palomar submission
+
+The [Challenge](SegmentsChallenge.lean) uses only Mathlib. The
+[Solution](SegmentsSolution.lean) imports this project independently.
+One [Comparator configuration](comparator.json) selects both results
+and a supporting existence theorem.
+
+| Declaration in `Segments` | Result in the proof library |
+| --- | --- |
+| `below_first_jump` | `LIS.sigma_three_initial_segment` |
+| `below_prescribed_degree` | `LIS.lattice_initial_segments` |
+| `jump_exists` | `LIS.Post.halt_ce` and `LIS.Post.CE.index` |
+
+The Challenge quantifies over universal oracle halting sets. Membership
+is coded by zero. Each such set is c.e. in its oracle and has every
+relatively c.e. predicate as a column. Reading a fixed column reduces
+any two choices to one another, so their degrees agree. The Solution
+uses this observation to transport the presentation and the jump bounds
+to the particular numbering used in the construction.
+
+The first theorem gives the strict-bound corollary of
+[Theorem 4.31](https://arxiv.org/abs/0901.3876v2) by a different
+coordination of the priority requirements. The second follows the
+author's prescribed-bound manuscript, whose numbering is used above.
+[Formalization metadata](formalization.yaml) records the sources and
+the role of AI in the proof and implementation.
+
+To check both modules, run the following commands on a system with
+Lean's Comparator sandbox available.
+
+```sh
+lake build SegmentsChallenge SegmentsSolution
+lake comparator
+```
+
+Only the three statement placeholders in the Challenge use `sorry`.
+The default build keeps the proof library independent of the Challenge.
+
 ### Jump and presentation results
 
 * [RelativeJump.lean](LatticeInitialSegments/RelativeJump.lean) proves
