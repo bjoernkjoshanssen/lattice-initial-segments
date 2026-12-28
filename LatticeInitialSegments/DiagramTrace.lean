@@ -44,7 +44,7 @@ theorem progress : Progress hp := by
 
 /-- The next permanent bit stores the entire preceding route. Future
 corrections below that bit preserve this description literally. -/
-theorem stable (n : ℕ) :
+theorem exists_stable (n : ℕ) :
     ∃ r k, ∀ s ≥ k, n < (T.book s).1.length ∧
       (bits (T.book s).1).take n = path R n ∧ route (T.book s) n = r := by
   obtain ⟨k,eq,_,later,_⟩ := T.rounds.lemma43 n
@@ -60,36 +60,41 @@ theorem stable (n : ℕ) :
   · simp only [route,List.getElem?_eq_getElem lt,List.getElem?_eq_getElem
       (lt.trans_le pre.length_le),Option.getD_some,pre.getElem lt]
 
-include T in
+noncomputable def survivor (n : ℕ) := (T.exists_stable n).choose
+
+theorem stable (n : ℕ) :
+    ∃ k, ∀ s ≥ k, n < (T.book s).1.length ∧
+      (bits (T.book s).1).take n = path R n ∧ route (T.book s) n = T.survivor n :=
+  (T.exists_stable n).choose_spec
+
 theorem survives (n : ℕ) :
-    ∃ r, Survives hp r (Switch.space (path R n)) ∧
-      ∃ φ : Map (Stage []) (Stage (path R n)), ((publication hp).parent r).Laws
+    Survives hp (T.survivor n) (Switch.space (path R n)) ∧
+      ∃ φ : Map (Stage []) (Stage (path R n)), ((publication hp).parent (T.survivor n)).Laws
         (Switch.space (path R n)) (Switch.space []) φ := by
-  obtain ⟨r,k,h⟩ := T.stable n
+  obtain ⟨k,h⟩ := T.stable n
   have here (s : ℕ) (hs : k ≤ s) :
-      Located (publication hp) (path R n) r (out p (T.time s)) := by
+      Located (publication hp) (path R n) (T.survivor n) (out p (T.time s)) := by
     rw [← (h s hs).2.1,← (h s hs).2.2]
     exact (T.aligned s n).1
-  refine ⟨r,?_,(here k le_rfl).1⟩
+  refine ⟨?_,(here k le_rfl).1⟩
   intro i
   obtain ⟨s,le,gt⟩ := T.large i (k+1)
   obtain ⟨x,hx,seen⟩ := (here s (by omega)).2
   exact ⟨_,x,sound_top hp (T.clean s) ((show 0 < s by omega).trans_le
     (T.increasing.id_le s)),gt,hx,seen⟩
 
-include T in
 theorem branches :
     ∃ G, Follows hp G ∧ (∀ j, ∃ t, ∀ s ≥ t, (out p s).getD j 0 = G j) ∧
       oracle G ≤ᵀ oracle (Post.jump Post.zero) ∧
-      ∀ n, ∃ r, Survives hp r (Switch.space (path R n)) ∧
+      ∀ n, Survives hp (T.survivor n) (Switch.space (path R n)) ∧
         ∃ (φ : Map (Stage []) (Stage (path R n)))
           (U : Tree (Switch.space (path R n)) (Switch.space []) φ),
-          ((publication hp).parent r).Reads U ∧ U.Branch G ∧
-          ∀ Ψ, (observed ((publication hp).parent r).rows Ψ).Realizes U Ψ := by
+          ((publication hp).parent (T.survivor n)).Reads U ∧ U.Branch G ∧
+          ∀ Ψ, (observed ((publication hp).parent (T.survivor n)).rows Ψ).Realizes U Ψ := by
   obtain ⟨G,lim,stable,le⟩ := T.progress.limit
   refine ⟨G,lim,stable,le,fun n => ?_⟩
-  obtain ⟨r,surv,φ,laws⟩ := T.survives n
-  exact ⟨r,surv,φ,surv.branch lim laws⟩
+  obtain ⟨surv,φ,laws⟩ := T.survives n
+  exact ⟨surv,φ,surv.branch lim laws⟩
 
 end Trace
 end LIS.Full.Diagram
