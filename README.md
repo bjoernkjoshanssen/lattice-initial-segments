@@ -22,6 +22,23 @@ The jump is the halting problem for the numbered oracle machines.
 The presentation uses Definition 2.30. A surjection from names onto L
 encodes the quotient, with mutual comparison exactly equality of values.
 
+### Initial segments below the first jump
+
+**Every Σ⁰₃-presentable bounded upper semilattice L is isomorphic to
+[0, g] for some g < 0′.**
+
+The full approximation construction proves the bound g ≤ 0′ directly in
+[`LIS.sigma_three_initial_segment_le`](LatticeInitialSegments/FullInitialSegment.lean).
+Applying it after adjoining a new greatest element gives
+[`LIS.sigma_three_initial_segment`](LatticeInitialSegments/StrictInitialSegment.lean).
+Both results include the one-element semilattice.
+
+```lean
+theorem sigma_three_initial_segment {L : Type} [SemilatticeSup L] [BoundedOrder L]
+    (S : SigmaThreePresentable ⊥ L) :
+    ∃ g : TotalDegree, g < Post.degreeJump ⊥ ∧ Nonempty (L ≃o Set.Iic g)
+```
+
 ### Jump and presentation results
 
 * [RelativeJump.lean](LatticeInitialSegments/RelativeJump.lean) proves
@@ -511,15 +528,13 @@ The declarations in this section use the namespace `LIS.Guess`.
   tree. This proves `effectiveStages` from TOT ≤ᵀ X and discharges the last
   construction hypothesis of `initial_segment_of_stages`.
 
-## Full approximation below 0′ (in progress)
+## Full approximation below 0′
 
-The target here is to realize every Σ⁰₃-presentable bounded upper semilattice
-as [0, g] for some g < 0′. The theorem at the top of this README still requires
-x ≥ 0″. For nontrivial L the interleaved construction below now gives
-a real G of degree g ≤ 0′ whose projection map preserves both bounds
-and joins and has **range exactly [0, g]**. Distinct elements of L may
-still collapse to the same degree. Order reflection and strict avoidance
-remain open for this construction.
+For nontrivial L, a single computable run produces a limit G ≤ᵀ 0′.
+The projection degrees preserve joins and both bounds. Splitting (**S**)
+gives range [0, deg(G)], and diagonalization (**D**) makes the map reflect
+order. Together these give the isomorphism. For trivial L take g = 0.
+The final step below obtains strictness by changing the input semilattice.
 
 ### Local computation
 
@@ -827,6 +842,9 @@ strict bound **conditional on** three requirements.
   projection at some depth.
 * **N**. No numbered functional computes 0′ from G.
 
+The proof of `sigma_three_initial_segment_le` uses **D** and **S**.
+We can therefore leave **N** out of the priority construction.
+
 [RoomRoutes.lean](LatticeInitialSegments/RoomRoutes.lean) proves that
 the physical image computed immediately from a covered stack is eventually
 visible in the corresponding composite log. Using this,
@@ -843,10 +861,11 @@ route from these occurrences.
 interleaves diagram scans with the splitting requirements. Depth e+1
 holds a switch followed by the current outcome for functional e. On a
 fresh switch or a corrected bit the controller starts at the top of the
-child lattice. A clean resume requests room for one more letter. On
-success it commits the extension by zero. On interruption it keeps the
-issuer's switch and older frames, discards younger attempts and uses the
-reply to start at a strictly smaller label or fix a divergence cone.
+child lattice. On a clean resume the strategy selects a nonempty word
+and requests room for it. Success commits the word. On interruption
+the controller keeps the issuer's switch and older frames, discards
+younger attempts and uses the reply to start at a strictly smaller label
+or fix a divergence cone.
 
 * [PriorityScan.lean](LatticeInitialSegments/PriorityScan.lean) recovers
   an input for the current stem through the retained frames.
@@ -863,12 +882,64 @@ reply to start at a strictly smaller label or fix a divergence cone.
   unbounded growth, recurrence, fusion and **S** from these local rules.
   [PriorityTraversal.lean](LatticeInitialSegments/PriorityTraversal.lean)
   proves `LIS.Full.Splitting.Priority.scheduler_splitting` for the
-  actual policy and `LIS.Full.Splitting.Priority.projections` for every
-  nontrivial Σ⁰₃-presentable bounded upper semilattice.
+  policy that always selects the letter zero. Its range theorem
+  `LIS.Full.Splitting.Priority.projections` applies to every nontrivial
+  Σ⁰₃-presentable bounded upper semilattice.
 
-The remaining task is to add **D** and **N** while preserving the
-progress and stabilization proofs for **S**. The current range theorem
-alone allows even a constant map with g = 0.
+### Diagonalization on growing trees
+
+At depth n+1, the request (i, e, a, b) tests a proposed reduction
+Ψₑ from the b-projection to the a-projection at saved depth i.
+If the transported labels still satisfy a ≰ b,
+[DiagonalLetters.lean](LatticeInitialSegments/DiagonalLetters.lean)
+computably selects two letters u and w that agree modulo b and differ
+modulo a. Let Q be the part of the stack mapping the current source
+back to the source at depth i.
+
+[DiagonalQuery.lean](LatticeInitialSegments/DiagonalQuery.lean) asks
+one question about the growing log of Q. Is there a legal extension uz
+and a coordinate y where the a-projections of Q(u) and Q(w) differ,
+such that Ψₑ on the b-projection of Q(uz) gives the a-value of Q(u) at y?
+
+* With a witness, choose wz. The common suffix preserves agreement
+  modulo b. The computation persists with the wrong a-value.
+* Provisionally choose u if no witness has appeared. If the answer stays
+  negative and Q becomes total, a correct reduction on the resulting
+  path would give a finite witness at a distinguishing coordinate.
+
+[DiagonalProgram.lean](LatticeInitialSegments/DiagonalProgram.lean)
+asks before requesting room for the selected word.
+[DiagonalPoll.lean](LatticeInitialSegments/DiagonalPoll.lean) proves
+that a later witness restores the original stack and changes the choice.
+An interruption leaves the round unfinished and uses the same decrease
+in rank as before.
+
+[DiagonalRoute.lean](LatticeInitialSegments/DiagonalRoute.lean) isolates
+the intervening frames. For a completed round whose entries persist,
+[DiagonalSurvival.lean](LatticeInitialSegments/DiagonalSurvival.lean)
+proves that Q is total and carries the current path to the saved one.
+Only here do we need totality.
+[DiagonalCertificate.lean](LatticeInitialSegments/DiagonalCertificate.lean)
+then recovers the forcing certificate for either lasting answer.
+Thus if Ψₑ really computes the a-projection, the order a ≤ b must hold
+at a finite later depth. [DiagonalReflection.lean](LatticeInitialSegments/DiagonalReflection.lean)
+derives **D** without assuming that noncomparisons persist.
+
+[`Diag.scheduler_requirements`](LatticeInitialSegments/DiagonalRounds.lean)
+proves **D** and **S** for the same run.
+[FullInitialSegment.lean](LatticeInitialSegments/FullInitialSegment.lean)
+applies the result to the diagram obtained from the presentation.
+
+### Getting the strict bound
+
+[WithTopPresentation.lean](LatticeInitialSegments/WithTopPresentation.lean)
+preserves the complexity of the presentation when adjoining a new top.
+Name 0 denotes the new element and name i+1 denotes the old name i.
+Realize this enlarged semilattice as [0, h] with h ≤ 0′. The image g of
+the old top satisfies g < h, and the elements below or equal to g are
+exactly the images of the original elements.
+[StrictInitialSegment.lean](LatticeInitialSegments/StrictInitialSegment.lean)
+restricts the isomorphism to get L ≅ [0, g] with g < 0′.
 
 ## Separate question about the limit algebra
 
