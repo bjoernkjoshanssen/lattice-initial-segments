@@ -105,6 +105,71 @@ theorem Joined.change {a : Decision} {phase : Bool} (h : Joined p b)
     rw [Diagram.attach,eq] at g
     exact g
 
+theorem Finished.joined {q other : Policy} {hp : Computable₂ q} {R : Test}
+    {job : Job} {t u family : ℕ} (h : Finished R gen hp other job t u family)
+    (compiler : Switch.Compiles gen) (old : Joined (publication hp) job.2.2) :
+    Joined (publication hp) (returned gen (top (history q u))).2.2 := by
+  obtain ⟨a,x,eq,hx,_⟩ := h.saved
+  rw [eq]
+  exact old.change (a := a) compiler hx
+
+/-- Once the youngest route has an image, every saved older route
+already has a legal preimage for it. No unboundedness is needed. -/
+theorem Joined.relocate {y w : Word} (h : Joined p b) (old : Aligned p b w)
+    (hx : (Switch.space (bits b.1)).Legal x) (seen : (p.parent b.2).Maps x y) :
+    Aligned p b y := by
+  suffices ∀ n i, b.1.length ≤ i+n → ∃ z, (Switch.space ((bits b.1).take i)).Legal z ∧
+      (p.parent (route b i)).Maps z y from
+    fun i => ⟨⟨(old i).1.1,this b.1.length i (Nat.le_add_left _ _)⟩,(old i).2⟩
+  intro n
+  induction n with
+  | zero =>
+    intro i le
+    change b.1.length ≤ i at le
+    rw [bits_last _ le,route_last _ le]
+    exact ⟨x,hx,seen⟩
+  | succ n ih =>
+    intro i le
+    by_cases lt : i < b.1.length
+    · obtain ⟨_,m,laws,via⟩ := h i lt
+      obtain ⟨u,hu,image⟩ := ih (i+1) (by omega)
+      obtain ⟨z,inner,outer⟩ := via hu image
+      exact ⟨z,inner.legal laws hu,outer⟩
+    · rw [bits_last _ (le_of_not_gt lt),route_last _ (le_of_not_gt lt)]
+      exact ⟨x,hx,seen⟩
+
+/-- Installing either kind of frame at the current commitment preserves
+the saved writer suffixes. A growing frame only needs a published
+preimage and the finite tree laws. -/
+theorem Aligned.extend {w : Word} (old : Aligned p b w)
+    (good : (p.frame f).Laws (Switch.space (bits b.1)) (Switch.space (bits b.1)) (Map.ident _))
+    (hx : (Switch.space (bits b.1)).Legal x) (seen : (p.parent (push b.2 f)).Maps x w) :
+    Aligned p (b.1,push b.2 f) w := by
+  have before (i : ℕ) (lt : i < b.1.length) : route (b.1,push b.2 f) i = route b i := by
+    simp [route,lt]
+  have after (i : ℕ) (le : b.1.length ≤ i) : route (b.1,push b.2 f) i = push b.2 f :=
+    route_last (b.1,push b.2 f) le
+  have sub : Repair.active b.2 <:+ Repair.active (push b.2 f) := by
+    rcases f with ⟨i,_|c⟩
+    · exact ⟨[i],rfl⟩
+    · exact List.suffix_refl _
+  intro i
+  by_cases lt : i < b.1.length
+  · rw [before i lt]
+    refine ⟨(old i).1,fun j le => ?_⟩
+    rw [before _ (le.trans_lt lt)]
+    exact (old i).2 j le
+  · have le := le_of_not_gt lt
+    have l := (old i).1.1
+    rw [bits_last _ le,route_last _ le] at l
+    obtain ⟨_,laws⟩ := l
+    rw [after i le,bits_last b le]
+    refine ⟨⟨⟨_,laws.comp good⟩,x,hx,seen⟩,fun j _ => ?_⟩
+    by_cases hj : j < b.1.length
+    · rw [before j hj]
+      exact (old.suffix j).trans sub
+    · rw [after _ (le_of_not_gt hj)]
+
 theorem Chain.joined (h : Chain gen b) (compiler : Switch.Compiles gen) (p : Publication) :
     Joined p b := by
   induction h with

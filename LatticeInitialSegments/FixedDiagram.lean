@@ -2,9 +2,8 @@ module
 public import LatticeInitialSegments.DiagramCall
 
 /-! The special case with only fixed switches has a stronger invariant.
-Every legal input eventually has an image, and this image has preimages
-in every earlier route. This supplies a test of the entire diagram
-scheduler without assuming that a growing splitting tree is total. -/
+Every legal input eventually has an image. The test of the diagram
+scheduler uses this fact only for the new child after a switch. -/
 @[expose] public section
 namespace LIS.Full.Diagram
 open Guess Machine
@@ -25,8 +24,8 @@ inductive Chain (gen : Switch.Description → Program) : Book → Prop where
   | push {b : Book} (h : Chain gen b) (j : Bool) {x : Word}
       (hx : (Switch.space (bits b.1)).Legal x) : Chain gen (attach gen b j x)
 
-variable {gen : Switch.Description → Program} {b : Book} {i : ℕ} {x y : Word}
-  {p : Publication} {phase : Bool} {a : Decision}
+variable {gen : Switch.Description → Program} {b : Book} {i : ℕ} {x : Word}
+  {phase : Bool} {a : Decision}
 
 theorem route_last (b : Book) (h : b.1.length ≤ i) : route b i = b.2 := by
   simp [route,List.getElem?_eq_none h]
@@ -66,49 +65,15 @@ theorem Chain.change (h : Chain gen b) (hx : (Switch.space ((bits b.1).take a.1)
 
 theorem Chain.total (h : Chain gen b) (compiler : Switch.Compiles gen) (p : Publication)
     {w : Word} (hw : (Switch.space (bits b.1)).Legal w) :
-    ∃ y, (p.parent b.2).Maps w y ∧ ∀ i, Located p ((bits b.1).take i) (route b i) y := by
+    ∃ y, (p.parent b.2).Maps w y := by
   induction h generalizing w with
-  | @start base h =>
-    have seen : (p.parent (first base).2.2.2).Maps w w := Fixed.maps h hw
-    refine ⟨w,seen,fun i => ?_⟩
-    rw [bits_last _ (Nat.zero_le i),route_last _ (Nat.zero_le i)]
-    exact ⟨⟨_,Fixed.laws h⟩,w,hw,seen⟩
+  | start h => exact ⟨w,Fixed.maps h hw⟩
   | @push b h j x hx ih =>
     let z := (bits b.1,j)
     have eq : bits (attach gen b j x).1 = child z := by simp [attach,bits,child,z]
     rw [eq] at hw
-    obtain ⟨y,mapped,loc⟩ := ih ((Switch.atStem z x hx).legal hw)
-    have see : (p.parent (attach gen b j x).2).Maps w y := (compiler.maps (z := z) (p := p) (r := b.2) hx hw).mpr mapped
-    refine ⟨y,see,fun i => ?_⟩
-    by_cases hi : i ≤ b.1.length
-    · rw [route_attach _ _ _ hi]
-      have small : i ≤ (bits b.1).length := by simpa [bits] using hi
-      rw [eq,child,List.take_append_of_le_length small]
-      exact loc i
-    · have le : (attach gen b j x).1.length ≤ i := by simp [attach]; omega
-      rw [bits_last _ le,route_last _ le,eq]
-      have u := (loc b.1.length).1
-      rw [bits_last _ le_rfl,route_last _ le_rfl] at u
-      obtain ⟨_,laws⟩ := u
-      exact ⟨⟨_,compiler.laws (z := z) hx laws⟩,w,hw,see⟩
-
-/-- The new image needed for one step of growth exists. It need not
-have been computed yet at the time the switch returns. -/
-def CanGrow (p : Publication) (b : Book) (w : Word) : Prop :=
-  ∃ y, (p.parent b.2).Maps [0] y ∧ w <+: y ∧ w.length < y.length ∧ Aligned p b y
-
-theorem Chain.grow (h : Chain gen b) (compiler : Switch.Compiles gen)
-    (here : Aligned p b y) (root : (p.parent b.2).Maps [] y) : CanGrow p b y := by
-  have one : (Switch.space (bits b.1)).Legal [0] := (Switch.space _).zero_mem 1
-  have zero : (Switch.space (bits b.1)).Legal [] := (Switch.space _).zero_mem 0
-  obtain ⟨v,seen,loc⟩ := h.total compiler p one
-  have l := (here b.1.length).1.1
-  rw [bits_last _ le_rfl,route_last _ le_rfl] at l
-  obtain ⟨_,laws⟩ := l
-  have pre := (RowLog.Maps.order laws zero one root seen).mpr List.nil_prefix
-  refine ⟨v,seen,pre,lt_of_not_ge fun bad => ?_,fun i => ⟨loc i,(here i).2⟩⟩
-  have back := (RowLog.Maps.order laws one zero seen root).mp (by rw [pre.eq_of_length_le bad])
-  simp at back
+    obtain ⟨y,mapped⟩ := ih ((Switch.atStem z x hx).legal hw)
+    exact ⟨y,(compiler.maps (z := z) (p := p) (r := b.2) hx hw).mpr mapped⟩
 
 variable {q other : Policy} {hp : Computable₂ q} {job : Job}
   {R : Test} {t u family : ℕ}
@@ -130,16 +95,5 @@ theorem Finished.chain (h : Finished R gen hp other job t u family)
   obtain ⟨a,x,eq,hx,_⟩ := h.saved
   rw [eq]
   exact old.change (a := a) hx
-
-theorem Finished.fresh (h : Finished R gen hp other job t u family)
-    (compiler : Switch.Compiles gen) (old : Chain gen job.2.2)
-    (flag : (returned gen (top (history q u))).2.1 = true) :
-    CanGrow (publication hp) (returned gen (top (history q u))).2.2 (out q u) := by
-  apply (h.chain old).grow compiler h.ready.positions
-  obtain ⟨a,x,eq,hx,seen⟩ := h.saved
-  rw [eq] at flag ⊢
-  have go : resumeHere job.2.1 job.2.2 a = false := by simpa [next] using flag
-  simp only [next,change,go,Bool.cond_false,h.same]
-  exact (compiler.root (z := edge (bits job.2.2.1) a) hx).mpr seen
 
 end LIS.Full.Diagram

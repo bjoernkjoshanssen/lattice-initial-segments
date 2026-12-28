@@ -1,10 +1,49 @@
 module
-public import LatticeInitialSegments.FixedDiagram
+public import LatticeInitialSegments.DiagramFactors
 
 /-! An infinite test of the diagram machinery. After a push or replacement,
 wait for the image of the first child, then commit precisely the new
 suffix. No background oracle supplies a bound on this wait. -/
 @[expose] public section
+namespace LIS.Full.Diagram
+open Guess Machine Encodable
+set_option synthInstance.maxSize 2048
+
+variable {gen : Switch.Description → Program} {p : Publication} {b : Book} {y : Word}
+  {q other : Policy} {hp : Computable₂ q} {job : Job}
+  {R : Test} {t u family : ℕ}
+
+/-- The new image needed for one step of growth exists. It need not
+have been computed yet at the time the switch returns. -/
+def CanGrow (p : Publication) (b : Book) (w : Word) : Prop :=
+  ∃ y, (p.parent b.2).Maps [0] y ∧ w <+: y ∧ w.length < y.length ∧ Aligned p b y
+
+theorem Chain.grow (h : Chain gen b) (compiler : Switch.Compiles gen)
+    (here : Aligned p b y) (root : (p.parent b.2).Maps [] y) : CanGrow p b y := by
+  have one : (Switch.space (bits b.1)).Legal [0] := (Switch.space _).zero_mem 1
+  have zero : (Switch.space (bits b.1)).Legal [] := (Switch.space _).zero_mem 0
+  obtain ⟨v,seen⟩ := h.total compiler p one
+  have l := (here b.1.length).1.1
+  rw [bits_last _ le_rfl,route_last _ le_rfl] at l
+  obtain ⟨_,laws⟩ := l
+  have pre := (RowLog.Maps.order laws zero one root seen).mpr List.nil_prefix
+  refine ⟨v,seen,pre,lt_of_not_ge fun bad => ?_,(h.joined compiler p).relocate here one seen⟩
+  have back := (RowLog.Maps.order laws one zero seen root).mp (by rw [pre.eq_of_length_le bad])
+  simp at back
+
+theorem Finished.fresh (h : Finished R gen hp other job t u family)
+    (compiler : Switch.Compiles gen) (old : Chain gen job.2.2)
+    (flag : (returned gen (top (history q u))).2.1 = true) :
+    CanGrow (publication hp) (returned gen (top (history q u))).2.2 (out q u) := by
+  apply (h.chain old).grow compiler h.ready.positions
+  obtain ⟨a,x,eq,hx,seen⟩ := h.saved
+  rw [eq] at flag ⊢
+  have go : resumeHere job.2.1 job.2.2 a = false := by simpa [next] using flag
+  simp only [next,change,go,Bool.cond_false,h.same]
+  exact (compiler.root (z := edge (bits job.2.2.1) a) hx).mpr seen
+
+end LIS.Full.Diagram
+
 namespace LIS.Full.Diagram.Pilot
 open Guess Machine Encodable
 set_option synthInstance.maxSize 2048
