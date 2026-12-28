@@ -40,32 +40,8 @@ private theorem before (q : Question) (b : List Rows) :
   simp only [List.mem_cons,List.not_mem_nil,or_false] at he
   rcases he with rfl | rfl | rfl <;> rfl
 
-private theorem advance {p : Policy} (t : ℕ) (i : Instruction)
-    (ins : p t (run p t) = i)
-    (clear : ∀ e ∈ history p t, bad (view (run p t).1.1 t) t e = false) :
-    let a := issue (view (run p t).1.1 t) t (entry (run p t) i)
-    (run p (t+1)).1 = execute (run p t).1 i.1 a ∧
-    history p (t+1) = history p t ++ [a] := by
-  intro a
-  have h : scan (view (run p t).1.1 t) t a (history p t) = history p t ++ [a] := by
-    rcases scan_cases (view (run p t).1.1 t) t a (history p t) with
-      ⟨_,eq⟩ | ⟨l,e,r,eq,_,hit,_⟩
-    · exact eq
-    · rw [clear e (by rw [eq]; simp)] at hit
-      contradiction
-  have step : run p (t+1) = finish (run p t) i.1 (history p t ++ [a]) := by
-    change tick t (run p t) (p t (run p t)) = _
-    rw [ins,← h]
-    rfl
-  have lt : (run p t).2.length < (history p t ++ [a]).length := by simp [history]
-  unfold history
-  rw [step]
-  simp only [finish,lt,↓reduceIte,top_snoc]
-  exact ⟨trivial,rfl⟩
-
 private theorem harmless {e : Event} (empty : e.1.1.1 = none) (v : Reader) (t : ℕ) :
     bad v t e = false := by simp [bad,issue,empty,supply]
-
 
 def checkpoint (q : Question) (b : List Rows) := entry (run (plan q b) 3) (test q)
 

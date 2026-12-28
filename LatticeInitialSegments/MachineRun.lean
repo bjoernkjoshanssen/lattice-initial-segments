@@ -57,6 +57,27 @@ theorem parent_rows (c : Computable₂ next) (t : ℕ) (r : Route) :
 
 def history (next : Policy) (t : ℕ) := (run next t).2
 
+theorem advance {p : Policy} (t : ℕ) (i : Instruction)
+    (ins : p t (run p t) = i)
+    (clear : ∀ e ∈ history p t, bad (view (run p t).1.1 t) t e = false) :
+    let a := issue (view (run p t).1.1 t) t (entry (run p t) i)
+    (run p (t+1)).1 = execute (run p t).1 i.1 a ∧
+    history p (t+1) = history p t ++ [a] := by
+  intro a
+  have h : scan (view (run p t).1.1 t) t a (history p t) = history p t ++ [a] := by
+    rcases scan_cases (view (run p t).1.1 t) t a (history p t) with
+      ⟨_,eq⟩ | ⟨l,e,r,eq,_,hit,_⟩
+    · exact eq
+    · rw [clear e (by rw [eq]; simp)] at hit
+      contradiction
+  have step : run p (t+1) = finish (run p t) i.1 (history p t ++ [a]) := by
+    change tick t (run p t) (p t (run p t)) = _
+    rw [ins,← h]
+    rfl
+  unfold history
+  rw [step]
+  simp [finish,history,top_snoc]
+
 theorem synced (c : Computable₂ next) (t : ℕ) :
     ((publication c).state t).saved = Monitor.stack saved (history next t) := rfl
 
