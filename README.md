@@ -511,6 +511,63 @@ The declarations in this section use the namespace `LIS.Guess`.
   tree. This proves `effectiveStages` from TOT ≤ᵀ X and discharges the last
   construction hypothesis of `initial_segment_of_stages`.
 
+## Full approximation below 0′ (in progress)
+
+The target here is to realize every Σ⁰₃-presentable bounded upper semilattice
+as [0, g] for some g < 0′. The theorem at the top of this README still requires
+x ≥ 0″. These lemmas address the local computation and revision arguments for
+the new construction.
+
+### Local computation
+
+* [LocalRecords.lean](LatticeInitialSegments/LocalRecords.lean) defines a
+  splitting record over one stem. A branch can have arbitrarily long covered
+  prefixes even if there is no splitting promise in other cones. The separate
+  no-conflict assumption applies everywhere in the formal product.
+* [LocalComputation.lean](LatticeInitialSegments/LocalComputation.lean)
+  proves `LIS.Tree.local_computation`. If Ψ computes Y on the image of the
+  covered branch Z, then Y ≡ᵀ πₖZ. Both reductions use unbounded searches.
+  There is no uniform convergence requirement on other branches.
+
+For the reverse reduction, search for one finite word x long enough to
+certify the requested projection prefix. At each j up to the requested
+coordinate, check every word on the same level that literally agrees with
+x below j and whose defined answers match Y. All such alternatives must agree
+with x modulo k through j. Local splitting records guarantee that sufficiently
+long true prefixes pass. To prove soundness for an arbitrary passing x,
+splice its first j letters onto the true tail. By induction that word has
+the correct projection, so no-conflict makes it a matching alternative.
+The decoder never needs to recognize a true record or enumerate the records.
+
+### Nested interruptions and the limit
+
+* [Suspension.lean](LatticeInitialSegments/Suspension.lean) models nested
+  requests for new rows. A negative answer suspends all unfinished writers.
+  Older layers may grow, and new layers receive fresh identifiers. Publication
+  uses the saved base without testing for staleness. Theorems
+  `LIS.Full.State.Reachable.resume` and `prefix` prove that restoration
+  preserves the bases and that all published rows persist. Two example runs
+  exercise nested interruptions.
+* [Revision.lean](LatticeInitialSegments/Revision.lean) proves stabilization
+  of every finite instruction prefix under oldest-first revision, assuming
+  persistent evidence and permanent corrections. The scan is primitive
+  recursive for primitive recursive tests and corrections. For computable
+  stage outputs extending the retained commitments, unbounded progress on
+  the permanent history gives a limit computable in 0′.
+* [Checkpoints.lean](LatticeInitialSegments/Checkpoints.lean) proves that
+  the first refutation selects the corresponding safe restoration in the
+  stack of suspended writers, assuming the history and stack correspond.
+* [PublishedTree.lean](LatticeInitialSegments/PublishedTree.lean) connects
+  the log to the decoder. `LIS.Full.Publication.capture` recovers a computable
+  tree and identifies a total output with a parent projection, given a
+  computable publication run, the finite tree laws, sufficient records along
+  the branch and no conflict modulo k above the installation stem.
+
+The remaining work includes producing the records by a local extension
+procedure, implementing the requirement scheduler and proving that its
+computable run satisfies these hypotheses, including unbounded progress.
+The avoidance and order requirements still need to be verified for that run.
+
 ## Separate question about the limit algebra
 
 The finite homogeneity maps used in forcing need only be defined on the
