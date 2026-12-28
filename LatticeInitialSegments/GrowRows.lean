@@ -70,15 +70,16 @@ theorem Attaches.extend {A B : Trial P (n+1)} (a : A.Attaches l) (ext : A.Extend
   ⟨(a hx).1.trans (ext hx),lt_of_lt_of_le (a hx).2 (ext hx).length_le⟩
 
 /-- Copy the next source letter and reserve two table stages for interpolation. -/
-theorem copy (g : Good P l) (b : n < l.length) :
-    ∃ A : Trial P (n+1), A.Attaches l := by
+theorem copy_spec (g : Good P l) (b : n < l.length) :
+    ∃ A : Trial P (n+1), A.Attaches l ∧
+      ∀ x, A.node x = read l (x.take n) ++ [x.getD n 0,0,0] := by
   let h := (read l (initial (fun _ => 0) n)).length
   have sz := g.growth b ((product P).zero_mem n)
   let f := fun x : Word => read l (x.take n) ++ [x.getD n 0,0,0]
   have same {x : Word} (hx : x ∈ (product P).level (n+1)) :
       (read l (x.take n)).length = h :=
     g.lengths b (Space.take_level hx (Nat.le_succ _)) ((product P).zero_mem n)
-  refine ⟨⟨f,h+3,by unfold h; omega,?_,?_,?_⟩,?_⟩
+  refine ⟨⟨f,h+3,by unfold h; omega,?_,?_,?_⟩,?_,fun _ => rfl⟩
   · intro x hx
     apply Tail.legal (g.legal b (Space.take_level hx (Nat.le_succ n))) (h := 0)
     rw [same hx]
@@ -118,6 +119,11 @@ theorem copy (g : Good P l) (b : n < l.length) :
     simp [Table.project]
   · intro x _
     exact ⟨List.prefix_append _ _,by simp [f]⟩
+
+theorem copy (g : Good P l) (b : n < l.length) :
+    ∃ A : Trial P (n+1), A.Attaches l := by
+  obtain ⟨A,a,_⟩ := copy_spec g b
+  exact ⟨A,a⟩
 
 private theorem through {u v w : Word} (q : v <+: w) (le : u.length ≤ v.length) :
     (u <+: w ↔ u <+: v) := by
