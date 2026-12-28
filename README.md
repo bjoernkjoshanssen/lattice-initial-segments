@@ -604,11 +604,45 @@ leaf to ask a question about that leaf.
   installed the smaller label. `Batch.publish` connects a successful batch
   to the suspension machine.
 
-The question bound counts logical questions. It gives no bound on real
-stages. The adaptive protocol is specified in Prop. Compiling the choices
-and continuations into one computable run, maintaining the composite parent
-logs and scheduling requirements remain open. The run must also satisfy
-the progress, order and avoidance requirements.
+### Computing and resuming one request
+
+For a fixed finite lattice presentation, the controller takes the saved
+rows, committed word, requested depth, label and list of positive replies.
+It can return a tentative batch, ask a question, or wait for revision.
+The bound of 7N² counts logical questions. There is no bound on the real
+stage at which a witness will appear.
+
+* [Dialogue.lean](LatticeInitialSegments/Dialogue.lean) defines `Drives`,
+  which verifies a particular function on every admissible reply history.
+  [FindMeet.lean](LatticeInitialSegments/FindMeet.lean) and
+  [FindHom.lean](LatticeInitialSegments/FindHom.lean) search computably
+  for the agreement label, meet interpolants and homogeneity maps. The
+  searches terminate even on malformed input.
+* [PairCorrect.lean](LatticeInitialSegments/PairCorrect.lean) proves
+  `pair_controller`. A successful pair consumes exactly seven replies.
+  [RowCorrect.lean](LatticeInitialSegments/RowCorrect.lean) verifies that
+  each update preserves all earlier splits.
+  [ExtensionProgram.lean](LatticeInitialSegments/ExtensionProgram.lean)
+  proves `LIS.Full.Dialogue.extension_controller` for a whole request.
+* [ReplayLimit.lean](LatticeInitialSegments/ReplayLimit.lean) proves
+  `LIS.Full.Dialogue.local_approximation`. The stage program sees just the
+  current parent rows, clock, functional index and fixed base in addition
+  to the request. Every return or wait already has finite evidence.
+  On any increasing log, even one that stops growing, the command settles.
+  A question left unanswered in the limit justifies its specific restart
+  or divergence.
+* [CallMonitor.lean](LatticeInitialSegments/CallMonitor.lean) and
+  [ResumeCall.lean](LatticeInitialSegments/ResumeCall.lean) connect the
+  controller to oldest-first revision. A fresh scan may find a smaller
+  witness code later. `Cursor.permanent` shows that after a sound prefix,
+  a recorded checkpoint either survives with a justified command or is
+  replaced by a permanent correction. Its actual witness advances the
+  saved computation by one reply.
+
+The global construction still needs to compute the composite parent logs,
+coordinate the saved calls with the stack of writers, and schedule the
+requirements across changes of finite presentation. Unbounded progress,
+order reflection and avoidance for that run remain to be proved.
 
 ## Separate question about the limit algebra
 
