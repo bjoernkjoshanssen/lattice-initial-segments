@@ -1,5 +1,6 @@
 module
 public import LatticeInitialSegments.RoomProgram
+public import LatticeInitialSegments.SafePolicy
 
 /-! A single handler dispatches recursive calls. The lower-level handler
 takes precedence for every correction, at any depth. The surrounding
@@ -49,23 +50,44 @@ structure Handler (p : Policy) : Prop where
   exit : ∀ t x, (TrialJump.key (top x.2)).1 = j → (top x.2).2 = none →
     p t x = follow j (ticket (top x.2)) (M.result (top x.2))
   descend : ∀ t x (q : Packet), TrialJump.key (top x.2) = (j+1,encode q) →
-    p t x = visit j q x.1.1
+    Offers p t x (visit j q x.1.1)
   start : ∀ t x (d : Ticket), TrialJump.key (top x.2) = (j+2,encode d) →
     p t x = M.invoke j d []
   ascend : ∀ t x (b : Reply) (w : Work), TrialJump.key (top x.2) = (j+3,encode (b,w)) →
-    p t x = returning j b w
+    Offers p t x (returning j b w)
 
-theorem handler : Handler M j (policy M j other) := by
-  refine ⟨M.handles _ _,?_,?_,?_,?_⟩
-  · intro t x h a
-    simp [policy,Engine.serve,drive,h,a]
+private theorem follow_idle (d : Ticket) (c : Output) : (follow j d c).1.1 ≠ 4 := by
+  simp only [follow,Bool.cond_eq_ite]
+  split
+  · split <;> exact Nat.zero_ne_add_one 3
+  · exact Nat.zero_ne_add_one 3
+
+/-- Posting a batch is subject to the finite test. All other instructions,
+including every question and resumption, pass unconditionally. -/
+theorem handler_of_offers {p : Policy}
+    (a : ∀ t x, Offers p t x (policy M j other t x)) : Handler M j p := by
+  refine ⟨?_,?_,?_,?_,?_⟩
+  · intro t x i key ans
+    have h := a t x
+    rw [policy,M.handles _ _ t x i key ans] at h
+    exact h.eq (Nat.zero_ne_add_one 3)
+  · intro t x key ans
+    have h := a t x
+    simp only [policy,Engine.serve,drive,key,ans] at h
+    simpa using h.eq (by simpa using follow_idle j (ticket (top x.2)) (M.result (top x.2)))
   · intro t x q h
-    simp [policy,Engine.serve,drive,h]
-  · intro t x d h
-    simp [policy,Engine.serve,drive,ticket,h]
-  · intro t x b w h
-    simp only [policy,Engine.serve,drive,h,unpack_encode]
-    simp
+    simpa [policy,Engine.serve,drive,h] using a t x
+  · intro t x d key
+    have h := a t x
+    simp [policy,Engine.serve,drive,ticket,key] at h
+    exact h.eq (Nat.zero_ne_add_one 3)
+  · intro t x b w key
+    have h := a t x
+    simp only [policy,Engine.serve,drive,key,unpack_encode] at h
+    simpa using h
+
+theorem handler : Handler M j (policy M j other) :=
+  handler_of_offers _ _ _ (fun _ _ _ => rfl)
 
 theorem deliver {t : ℕ} {x : Config} {b : Reply}
     (e : TrialJump.key (top x.2) = (j+4,encode b)) :

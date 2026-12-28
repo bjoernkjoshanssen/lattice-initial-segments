@@ -3,8 +3,8 @@ public import LatticeInitialSegments.RoomInstall
 
 /-! Entry into a fresh attempt at the current node. The same four
 instructions handle the top label and a smaller label selected by a
-negative test. The caller is responsible for the finite laws of later
-speculative publications at the new identifier. -/
+negative test. The allocation fixes the node. All later publications at that
+identifier are checked against the same lattice. -/
 @[expose] public section
 namespace LIS.Full.Splitting.Cover
 open Guess Machine Encodable
@@ -51,16 +51,15 @@ for the new frame. It first acquires a nonempty input on a later grant. -/
 theorem Position.launch (pos : Position hp t f o src.2)
     (promise : Respects (table o) [] k (observations hp r src))
     (H : Handler M j p) (B : Mounts j p)
-    (first : p t (run p t) = allocate j caller)
-    (safe : ∀ s ≥ t+4, Good (table o) ((publication hp).rows (fresh p t) s)) :
+    (first : p t (run p t) = allocate j caller o) (safe : Checked p) :
     Position hp (t+4) (writer o (fresh p t) r src (num k) :: f) o [] ∧
       out p (t+4) = out p t ∧
       TrialJump.key (top (history p (t+4))) = (j+4,encode ((caller,none) : Reply)) := by
-  obtain ⟨same,rootEq,clean,pile,key⟩ :=
-    At.newWriter (hp := hp) (ids := active f) ⟨pos.clean,pos.pile,first⟩ H B
+  obtain ⟨name,same,rootEq,clean,pile,key⟩ :=
+    At.newWriter (hp := hp) (ids := active f) ⟨pos.clean,pos.pile,fun _ => first⟩ H B
   have le : t ≤ t+4 := Nat.le_add_right _ _
   have here : Local hp (t+4) (fresh p t) r src k [] := by
-    refine ⟨pos.ready.legal,(Switch.space _).zero_mem 0,safe,?_,?_,?_⟩
+    refine ⟨pos.ready.legal,(Switch.space _).zero_mem 0,safe,name,?_,?_,?_⟩
     · rw [rootEq]; exact Nat.zero_lt_succ _
     · intro i hi; exact (Nat.not_lt_zero _ hi).elim
     · rw [rootEq]; exact promise
@@ -74,8 +73,7 @@ theorem Position.launch (pos : Position hp t f o src.2)
 
 theorem Position.start (pos : Position hp t f o x) (C : Routes) (e : ℕ)
     (H : Handler M j p) (B : Mounts j p)
-    (first : p t (run p t) = allocate j caller)
-    (safe : ∀ s ≥ t+4, Good (table o) ((publication hp).rows (fresh p t) s)) :
+    (first : p t (run p t) = allocate j caller o) (safe : Checked p) :
     Position hp (t+4) (occurrence C f (fresh p t) (e,x) (⊤ : Stage o)) o [] :=
   (pos.launch (pos.ready.top C e) H B first safe).1
 

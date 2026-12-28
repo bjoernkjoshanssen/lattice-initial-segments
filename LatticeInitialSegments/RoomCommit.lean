@@ -81,6 +81,10 @@ theorem recovers (M : Engine) (j : ℕ) (other : Policy) :
   simp only [unpack_encode]
   simp
 
+theorem Recovers.protect (a : Recovers j p) (T : TreeTest) :
+    Recovers j (T.protect j p) :=
+  fun t z caller c key => T.pass j (a t z caller c key) (Nat.zero_ne_add_one 3)
+
 theorem passes (M : Engine) (j : ℕ) (other : Policy) {z : Config} {caller : ℕ}
     (k : TrialJump.key (top z.2) = (j+4,encode ((caller,none) : Reply))) :
     serve M j other t z = other t z := by
@@ -99,7 +103,7 @@ theorem Ready.commit (h : Ready hp t f o x)
     (first : At hp t [] (active f) (commit j b f x (Machine.run p t))) :
     Position hp (t+1) f o x ∧ out p (t+1) = image p t f x ∧
     TrialJump.key (top (history p (t+1))) = (j+6,encode b) := by
-  obtain ⟨clean,reg,same,key⟩ := ordinary hp first.clean first.next
+  obtain ⟨clean,reg,same,key⟩ := ordinary hp first.clean (first.next.eq (Nat.zero_ne_add_one 3))
   have written : out p (t+1) = image p t f x := by
     obtain ⟨s,e⟩ := pre
     change out p (t+1) = out p t ++ (image p t f x).drop (out p t).length at same
@@ -118,7 +122,7 @@ theorem Position.choose {y : Word} {n : ℕ} (atX : Position hp t f o x)
   have h := grant hy pre bound
   obtain ⟨preImage,inj⟩ := h.order pre
   obtain ⟨pos,eq,key⟩ := h.commit (by rw [atX.aligned]; exact preImage)
-    ⟨atX.clean,atX.pile,next⟩
+    ⟨atX.clean,atX.pile,fun _ => next⟩
   refine ⟨pos,?_,key⟩
   rw [atX.aligned,eq]
   exact fun ne => lt_of_not_ge fun le => ne (inj (preImage.eq_of_length_le le))

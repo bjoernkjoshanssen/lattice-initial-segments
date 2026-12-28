@@ -57,8 +57,8 @@ theorem Local.propose (here : Local hp t i r src k x) (H : Handler M j p)
           (f,y,src.2.length + s.length,(b.1,some (refuse d s a h z)),[])))) := by
   intro l d y
   obtain ⟨same,start⟩ := first.enter H
-  obtain ⟨u,ret⟩ := Engine.finish H.yes hp (a := (l,x,n,k)) (here.good t le_rfl)
-    here.legal here.len start.clean start.next
+  obtain ⟨u,ret⟩ := Engine.finish H.yes hp (a := (l,x,n,k)) (here.all t)
+    here.legal here.len start.clean (start.next.eq (Nat.zero_ne_add_one 3))
   let v := top (history p u)
   have next : p u (run p u) = follow j d (M.result v) :=
     (H.exit u _ (congrArg Prod.fst ret.key) ret.negative).trans
@@ -68,7 +68,7 @@ theorem Local.propose (here : Local hp t i r src k x) (H : Handler M j p)
         then [] else ((i,l) :: ps)) (active f)
       (follow j d (numbered (M.typed (l,x,n,k) (tape v)))) := by
     rw [← ret.output]
-    refine ⟨ret.clean,?_,next⟩
+    refine ⟨ret.clean,?_,fun _ => next⟩
     rw [ret.pile,ret.question,freeze,start.pile]
     cases (Machine.ask r (M.codes o) src (M.result v)).isSome <;> rfl
   refine ⟨u,lt_trans (Nat.lt_succ_self t) ret.later,ret.same.trans same,?_⟩

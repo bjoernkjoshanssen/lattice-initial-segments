@@ -105,8 +105,7 @@ theorem Stopped.restart (stop : Stopped hp t f g c) (h : Wired C f)
     (answer : (notice c).2.2.1 = some a)
     (pos : Position hp t g (nodeOf c) (target c))
     (H : Handler M j p) (B : Mounts j p)
-    (first : p t (run p t) = allocate j caller)
-    (safe : ∀ s ≥ t+4, Good (table (nodeOf c)) ((publication hp).rows (fresh p t) s)) :
+    (first : p t (run p t) = allocate j caller (nodeOf c)) (safe : Checked p) :
     let next := restartChain C c (fresh p t) a
     element (nodeOf c) a < element (nodeOf c) (oldName c) ∧ Wired C next ∧
       Position hp (t+4) next (nodeOf c) [] ∧ out p (t+4) = out p t := by
@@ -128,11 +127,26 @@ theorem Stopped.divergence (stop : Stopped hp t f g c) (h : Wired C f)
   rw [answer] at reason
   exact ⟨(stop.wiring h).1.fixed rfl,pos.cone,reason⟩
 
+/-- The check surrounds the entire policy, including the scheduler. -/
+noncomputable def system (M : Engine) (T : TreeTest) (j : ℕ) (other : Policy) :=
+  T.protect j (serve M j (mount j other))
+
+theorem system_comp (M : Engine) (T : TreeTest) (j : ℕ) {other : Policy}
+    (h : Computable₂ other) : Computable₂ (system M T j other) :=
+  T.protect_comp _ (serve_comp _ _ (mount_comp _ h))
+
+theorem system_spec (M : Engine) (T : TreeTest) (j : ℕ) (other : Policy) :
+    let q := system M T j other
+    Checked q ∧ Handler M j q ∧ Recovers j q ∧ Mounts j q :=
+  ⟨T.checked _ _,handler_of_offers M j (recover j (mount j other)) (T.offers _ _),
+    (recovers M j (mount j other)).protect T,(mounts M j other).protect T⟩
+
 /-- All these entry points share a single computable policy. -/
 theorem controller (j : ℕ) {other : Policy} (h : Computable₂ other) :
-    ∃ (E : Engine) (p : Policy), Computable₂ p ∧ Handler E j p ∧ Recovers j p ∧ Mounts j p := by
+    ∃ (E : Engine) (p : Policy), Computable₂ p ∧ Checked p ∧
+      Handler E j p ∧ Recovers j p ∧ Mounts j p := by
   obtain ⟨E⟩ := engine
-  exact ⟨E,serve E j (mount j other),serve_comp _ _ (mount_comp _ h),handler _ _ _,
-    recovers _ _ _,mounts _ _ _⟩
+  obtain ⟨T⟩ := treeTest
+  exact ⟨E,_,system_comp E T j h,system_spec E T j other⟩
 
 end LIS.Full.Splitting.Cover

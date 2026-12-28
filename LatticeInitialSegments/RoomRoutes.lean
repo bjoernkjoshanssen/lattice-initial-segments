@@ -66,33 +66,6 @@ end Routes
 variable {p : Policy} {hp : Computable₂ p} {t : ℕ} {f : Chain} {o : Node} {x : Word}
   {i : ℕ} {r : Route} {src : Query.Source} {k : Stage o}
 
-/-- Earlier snapshots, including those before allocation, are prefixes
-of the log at entry. -/
-theorem Local.all (h : Local hp t i r src k x) :
-    ∀ s, Good (table o) ((publication hp).rows i s) := by
-  intro s
-  rcases le_total t s with le|le
-  · exact h.good s le
-  have pre := (publication hp).rows_prefix i le
-  have g := h.good t le_rfl
-  have b {n : ℕ} (l : n < ((publication hp).rows i s).length) := lt_of_lt_of_le l pre.length_le
-  have eq {n : ℕ} {y : Word} (l : n < ((publication hp).rows i s).length)
-      (hy : y ∈ (Switch.space o).level n) :=
-    read_prefix pre y (by rw [(Switch.space o).length_of_mem hy]; exact l)
-  constructor
-  · intro _ _ l hy
-    rw [eq l hy]
-    exact g.legal (b l) hy
-  · intro _ _ _ _ l m hy hz
-    rw [eq l hy,eq m hz]
-    exact g.order (b l) (b m) hy hz
-  · intro _ _ _ l hy hz
-    rw [eq l hy,eq l hz]
-    exact g.lengths (b l) hy hz
-  · intro a _ _ _ l hy hz
-    rw [eq l hy,eq l hz]
-    exact g.transfer a (b l) hy hz
-
 theorem Local.laws (h : Local hp t i r src k x) :
     ((publication hp).frame (growing i)).Laws (Switch.space o) (Switch.space o) (Map.ident _) :=
   h.all
@@ -124,7 +97,7 @@ theorem Ready.maps (h : Ready hp t f o x) (C : Routes) :
       (Fixed.laws (C.pad_ok _ _ base)) legal).mpr ⟨_,Fixed.maps (C.pad_ok _ _ base) legal,ih⟩
   | @grow o k i r src x f here _ ih =>
     have pad := C.pad_ok _ _ here.base
-    have legal := (here.good t le_rfl).legal here.len here.legal
+    have legal := (here.all t).legal here.len here.legal
     let a := ((publication hp).parent (C.route f)).comp (Fixed.stream (C.pad (o,src.2)))
     refine (RowLog.maps_comp (a := a) here.laws here.legal).mpr
       ⟨read ((publication hp).rows i t) x,⟨t,here.len,rfl⟩,?_⟩

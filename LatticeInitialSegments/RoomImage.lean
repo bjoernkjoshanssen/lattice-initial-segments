@@ -71,7 +71,7 @@ theorem Ready.order (h : Ready hp t f o y) (pre : x <+: y) :
   | grow here _ ih =>
     have hx := legal_prefix here.legal pre
     have b := lt_of_le_of_lt pre.length_le here.len
-    have ok := here.good t le_rfl
+    have ok := here.all t
     rw [image_writer hp,image_writer hp]
     obtain ⟨q,e⟩ := ih ((List.prefix_append_right_inj _).mpr
       ((ok.order b here.len hx here.legal).mpr pre))

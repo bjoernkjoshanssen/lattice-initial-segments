@@ -15,27 +15,38 @@ variable {p : Policy} {hp : Computable₂ p} {t u : ℕ} {f : Chain} {o : Node}
 def observations (hp : Computable₂ p) (r : Route) (src : Query.Source) :=
   evidence src ((publication hp).parent r).rows
 
-/-- Safety on the publication log is required even for rows written by
-temporary histories. Coverage concerns the current word, whereas
+/-- The writer belongs to this node at entry. The publication test
+gives safety on every history. Coverage concerns the current word, whereas
 no conflict is required on the entire cone above the writer's root. -/
 structure Local (hp : Computable₂ p) (t : ℕ) (i : ℕ) (r : Route) (src : Query.Source)
     (k : Stage o) (x : Word) : Prop where
   base : (Switch.space o).Legal src.2
   legal : (Switch.space o).Legal x
-  good : ∀ s ≥ t, Good (table o) ((publication hp).rows i s)
+  checked : Checked p
+  node : owner p t i = o
   len : x.length < ((publication hp).rows i t).length
   covered : Covered (table o) (observations hp r src) k ((publication hp).rows i t) x
   promise : Respects (table o) (read ((publication hp).rows i t) []) k (observations hp r src)
 
+theorem Local.issued (h : Local hp t i r src k x) : i < (run p t).1.1.length := by
+  by_contra bad
+  have nil : (publication hp).rows i t = [] :=
+    (reachable p t).safe.unused _ (le_of_not_gt bad)
+  exact Nat.not_lt_zero _ (nil ▸ h.len : x.length < ([] : List Rows).length)
+
+theorem Local.all (h : Local hp t i r src k x) :
+    ∀ s, Good (table o) ((publication hp).rows i s) :=
+  h.checked.all hp h.issued h.node
+
 theorem Local.current (h : Local hp t i r src k x) :
     Respects (table o) (read ((publication hp).rows i t) x) k (observations hp r src) := by
-  have pre := ((h.good t le_rfl).order (Nat.zero_lt_of_lt h.len) h.len
+  have pre := ((h.all t).order (Nat.zero_lt_of_lt h.len) h.len
     ((Switch.space o).zero_mem 0) h.legal).mpr List.nil_prefix
   exact fun _ _ ha hb pa pb => h.promise ha hb (pre.trans pa) (pre.trans pb)
 
 theorem Local.later (h : Local hp t i r src k x) (le : t ≤ u) : Local hp u i r src k x := by
   have pre := (publication hp).rows_prefix i le
-  refine ⟨h.base,h.legal,fun s hs => h.good s (le.trans hs),
+  refine ⟨h.base,h.legal,h.checked,(owner_stable h.issued le).trans h.node,
     lt_of_lt_of_le h.len pre.length_le,?_,?_⟩
   · intro j hj
     obtain ⟨s,H,sx,sj,jH,rec⟩ := h.covered j hj
@@ -111,7 +122,7 @@ theorem Local.grant (h : Local hp t i r src k x) {rows : List Rows}
   obtain ⟨len,cov,legal,pre,bound⟩ := ok.grant h.len h.legal h.covered hw xw
     (b.trans (le_max_right _ _))
   have localW : Local hp u i r src k w := by
-    refine ⟨h.base,hw,(h.later le).good,?_,?_,?_⟩
+    refine ⟨h.base,hw,h.checked,(h.later le).node,?_,?_,?_⟩
     · rwa [written]
     · rwa [written]
     · exact (h.later le).promise

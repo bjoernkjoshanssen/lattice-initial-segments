@@ -42,7 +42,7 @@ theorem Position.cover (atX : Position hp t f o x)
       (Granted hp j caller t u f o x n ∨ Interrupted hp j caller u f) := by
   obtain ⟨s,lt,same,ok|bad⟩ :=
     atX.ready.run H le_rfl (b := (caller,none)) (w := []) (n := n)
-      ⟨atX.clean,atX.pile,first⟩
+      ⟨atX.clean,atX.pile,fun _ => first⟩
   · obtain ⟨grant,last⟩ := ok
     obtain ⟨clean,pile,eq,key⟩ := last.delivered
     have le : t ≤ s+1 := Nat.le_succ_of_le lt.le
@@ -56,7 +56,7 @@ theorem Position.cover (atX : Position hp t f o x)
       rw [ready.stable (Nat.le_succ _),atX.aligned,← atX.ready.stable lt.le]
       exact pre
     obtain ⟨pos,written,final⟩ := (ready.later (Nat.le_succ s)).commit
-      (by rw [eq,same]; exact fromStart) ⟨clean,pile,R _ _ caller c key⟩
+      (by rw [eq,same]; exact fromStart) ⟨clean,pile,fun _ => R _ _ caller c key⟩
     exact ⟨s+1+1,by omega,by rw [written]; exact fromStart,
       .inr ⟨c,stop.later (by omega),pos,final⟩⟩
 
@@ -75,18 +75,26 @@ theorem passes_exit (M : Engine) (j : ℕ) (other : Policy) {z : Config} {b : Re
 and recursion depths. A caller can use tags outside j through j+6 for
 its own work and inspect either return via the original policy. -/
 theorem room_policy (j : ℕ) {other : Policy} (h : Computable₂ other) :
-    ∃ p : Policy, ∃ hp : Computable₂ p,
+    ∃ p : Policy, ∃ hp : Computable₂ p, Checked p ∧
       ∀ (t caller : ℕ) (f : Chain) (o : Node) (x : Word) (n : ℕ), Position hp t f o x →
       p t (run p t) = askRoom j caller f x n →
-      ∃ u > t, out p t <+: out p u ∧ p u (run p u) = other u (run p u) ∧
+      ∃ u > t, out p t <+: out p u ∧ Offers p u (run p u) (other u (run p u)) ∧
         (Granted hp j caller t u f o x n ∨ Interrupted hp j caller u f) := by
   obtain ⟨E⟩ := engine
-  refine ⟨serve E j other,serve_comp E j h,?_⟩
+  obtain ⟨T⟩ := treeTest
+  let raw := serve E j other
+  have H : Handler E j (T.protect j raw) :=
+    handler_of_offers E j (recover j other) (T.offers j raw)
+  refine ⟨T.protect j raw,T.protect_comp _ (serve_comp E j h),T.checked _ _,?_⟩
   intro t caller f o x n pos first
-  obtain ⟨u,lt,pre,ok⟩ := pos.cover (handler E j _) (recovers E j other) first
+  obtain ⟨u,lt,pre,ok⟩ := pos.cover H ((recovers E j other).protect T) first
   refine ⟨u,lt,pre,?_,ok⟩
+  have go := T.offers j raw u (run (T.protect j raw) u)
+  unfold raw at go
   rcases ok with ok|⟨c,_,_,key⟩
-  · exact passes _ _ _ ok.2.2.2
-  · exact passes_exit _ _ _ key
+  · rw [passes E j other ok.2.2.2] at go
+    exact go
+  · rw [passes_exit E j other key] at go
+    exact go
 
 end LIS.Full.Splitting.Cover

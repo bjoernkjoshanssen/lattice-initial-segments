@@ -108,7 +108,10 @@ theorem Ready.run (h : Ready hp v f o x) (H : Handler M j p) (le : v ≤ t)
       obtain ⟨u,su,same',grant|bad⟩ := ih vs go
       · obtain ⟨cover,last⟩ := grant
         rw [old] at cover
-        obtain ⟨final,written,up⟩ := last.publish ok.earlier H
+        have valid : Good (table (owner p u i)) rows := by
+          rw [(h.later (ts.le.trans su.le)).node]
+          exact ok.good
+        obtain ⟨final,written,up⟩ := last.publish ok.earlier valid H
         have room := h.grant ok (ts.le.trans (Nat.le_succ_of_le su.le)) written
           (cover.later (Nat.le_succ u))
         exact ⟨u+1,by omega,final.trans (same'.trans start),.inl ⟨room,up⟩⟩
