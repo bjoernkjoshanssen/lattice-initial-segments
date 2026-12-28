@@ -563,10 +563,52 @@ The decoder never needs to recognize a true record or enumerate the records.
   computable publication run, the finite tree laws, sufficient records along
   the branch and no conflict modulo k above the installation stem.
 
-The remaining work includes producing the records by a local extension
-procedure, implementing the requirement scheduler and proving that its
-computable run satisfies these hypotheses, including unbounded progress.
-The avoidance and order requirements still need to be verified for that run.
+### Asking the parent for room
+
+The two negative replies correspond to Objectives 2 and 3 in
+[Remark 4.18](https://arxiv.org/pdf/0901.3876#page=31). One forces
+divergence, and the other restarts with no splitting modulo a strictly
+smaller label. In either case the request to the parent starts at the
+image of the **committed** word. It never needs to commit to a tentative
+leaf to ask a question about that leaf.
+
+* [LocalQueries.lean](LatticeInitialSegments/LocalQueries.lean) and
+  [LocalPair.lean](LatticeInitialSegments/LocalPair.lean) prove
+  `LIS.Full.pair_protocol`. One splitting question gives both endpoint
+  values. The meet and homogeneity chains each need at most three more
+  convergence questions. A difference on a k-edge refutes the current
+  promise and makes the procedure wait for revision.
+* [LocalLevel.lean](LatticeInitialSegments/LocalLevel.lean) and
+  [GrowRows.lean](LatticeInitialSegments/GrowRows.lean) refine a whole level
+  of N words in at most 7N² questions. A block may read an old coordinate.
+  All earlier rows, all lattice projections and earlier splits are preserved.
+* [CoverRequest.lean](LatticeInitialSegments/CoverRequest.lean) proves
+  `LIS.Full.cover_step` under the current no-conflict promise. If the old
+  height is n and the requested depth is d, the record is made at
+  H = max(n + 1, d). A successful parent call covers the images of every
+  eligible extension through depth d. The caller chooses its extension
+  afterwards. `Room.fixed` handles an intervening fixed map.
+* [ParentEvidence.lean](LatticeInitialSegments/ParentEvidence.lean) and
+  [Restart.lean](LatticeInitialSegments/Restart.lean) interpret answers on
+  partial logs, prove the two outcomes on a surviving parent, and connect
+  repeated coverage to the decoder via `Publication.capture_of_covered`.
+* [QueryTests.lean](LatticeInitialSegments/QueryTests.lean) and
+  [QueryMonitor.lean](LatticeInitialSegments/QueryMonitor.lean) check
+  finite witnesses uniformly in the functional index. The bounded scan
+  tests candidate snapshots against the current rows. Once a witness is
+  found it supplies a permanent correction, even if its two computations
+  came from different stages.
+* [LocalResolution.lean](LatticeInitialSegments/LocalResolution.lean)
+  proves that a batch or a reason for waiting is supported by finite
+  evidence. `wait_refutes` gives a correction to the earlier question that
+  installed the smaller label. `Batch.publish` connects a successful batch
+  to the suspension machine.
+
+The question bound counts logical questions. It gives no bound on real
+stages. The adaptive protocol is specified in Prop. Compiling the choices
+and continuations into one computable run, maintaining the composite parent
+logs and scheduling requirements remain open. The run must also satisfy
+the progress, order and avoidance requirements.
 
 ## Separate question about the limit algebra
 
