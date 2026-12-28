@@ -9,7 +9,7 @@ namespace LIS.Full.Splitting.Priority
 open Guess Machine Cover Encodable
 set_option synthInstance.maxSize 4096
 
-variable {C : Routes} {R : Test} {p : Policy} {hp : Computable₂ p} {M : Engine}
+variable {B : Strategy} {C : Routes} {R : Test} {p : Policy} {hp : Computable₂ p} {M : Engine}
   {c : Program} {e t u s : ℕ} {w v : Entries} {x : Word} {b q : Bool}
 
 def Prepared (c : Program) (hp : Computable₂ p) (s t : ℕ)
@@ -17,7 +17,7 @@ def Prepared (c : Program) (hp : Computable₂ p) (s t : ℕ)
   Position hp t f o [] ∧ p t (run p t) = beginScan c (s,true,o,f)
 
 theorem Drives.install {o : Node} {f : Chain} {src : Query.Source} {k : Stage o}
-    (D : Drives C e c M p) (pos : Position hp t f o src.2)
+    (D : Drives C e c M p B) (pos : Position hp t f o src.2)
     (promise : Respects (table o) [] k (observations hp (C.route f) src))
     (go : p t (run p t) = Priority.install C s o f src (num k) (fresh p t)) :
     Prepared c hp s (t+4) o (occurrence C f (fresh p t) src k) := by
@@ -29,8 +29,8 @@ theorem Drives.install {o : Node} {f : Chain} {src : Query.Source} {k : Stage o}
 noncomputable def newSlot (C : Routes) (w : Entries) (b : Bool) (x : Word) (i : ℕ) : Slot :=
   ⟨child (bits w,b),Cover.edge (bits w,b) x :: chain C w,w.length,[],⊤,some i⟩
 
-theorem Drives.add (D : Drives C e c M p) (valid : Valid C hp w)
-    (a : Action C hp s t w (some b) x) :
+theorem Drives.add (D : Drives C e c M p B) (valid : Valid C hp w)
+    (a : Action C hp s t w (some b) x B) :
     ∃ f : Round C c hp (s+1), f.time = t+4 ∧ f.phase = true ∧
       ∃ r, f.entries = w ++ [(b,r)] := by
   obtain ⟨pos,go⟩ := a
@@ -47,6 +47,6 @@ theorem Drives.add (D : Drives C e c M p) (valid : Valid C hp w)
     exact go
   have ready : Prepared c hp (s+1) (t+4) (bits (w ++ [(b,d)])) (chain C (w ++ [(b,d)])) := by
     rwa [good,chain_snoc]
-  exact ⟨⟨t+4,_,true,[],ok,ready.1,ready.2⟩,rfl,rfl,d,rfl⟩
+  exact ⟨⟨t+4,_,true,[],ok,ready.1,ready.2,fun _ => rfl⟩,rfl,rfl,d,rfl⟩
 
 end LIS.Full.Splitting.Priority

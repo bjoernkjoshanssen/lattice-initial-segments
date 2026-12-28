@@ -14,7 +14,7 @@ variable {C : Routes} {R : Test} {p : Policy} {hp : Computable₂ p} {M : Engine
 
 theorem Drives.traversal (D : Drives C e c M p) (scans : Diagram.Scans R e c)
     (hp : Computable₂ p) : Nonempty (Rounds C R hp) := by
-  let start : Round C c hp 0 := ⟨0,[],false,[],.empty,Position.initial hp,D.start⟩
+  let start : Round C c hp 0 := ⟨0,[],false,[],.empty,Position.initial hp,D.start,by simp⟩
   let f : ∀ s, Round C c hp s := Nat.rec start fun _ d => (D.advance scans d).choose
   have step (s : ℕ) : Advances R (f s) (f (s+1)) := (D.advance scans (f s)).choose_spec
   exact ⟨⟨fun s => (f s).time,fun s => (f s).entries,fun s => (f s).phase,

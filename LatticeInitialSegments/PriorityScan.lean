@@ -8,7 +8,7 @@ namespace LIS.Full.Splitting.Priority
 open Guess Machine Cover Encodable
 set_option synthInstance.maxSize 4096
 
-variable {C : Routes} {R : Test} {p : Policy} {hp : Computable₂ p} {M : Engine}
+variable {B : Strategy} {C : Routes} {R : Test} {p : Policy} {hp : Computable₂ p} {M : Engine}
   {c : Program} {e t u s : ℕ} {w v : Entries} {x : Word} {b q : Bool}
 
 theorem Valid.size (h : Valid C hp w) : (chain C w).length = w.length * 2 := by
@@ -39,6 +39,7 @@ structure Round (C : Routes) (c : Program) (hp : Computable₂ p) (s : ℕ) wher
   valid : Valid C hp entries
   pos : Position hp time (chain C entries) (bits entries) input
   next : p time (run p time) = beginScan c (job C s phase entries)
+  freshInput : phase = true → input = []
 
 def Advances (R : Test) (d : Round C c hp s) (f : Round C c hp (s+1)) :=
   d.time < f.time ∧ Ranked.Step R rank s d.entries d.phase f.entries f.phase ∧
@@ -54,11 +55,11 @@ theorem Valid.plan (h : Valid C hp w) (s : ℕ) (q : Bool) (a : Diagram.Decision
   simp only [chooseBit,bits,List.length_map,List.map_take]
 
 def Action (C : Routes) (hp : Computable₂ p) (s t : ℕ) (w : Entries) (b : Option Bool)
-    (x : Word) :=
+    (x : Word) (B : Strategy := plain) :=
   Position hp t (chain C w) (bits w) x ∧
-    p t (run p t) = actOn C (s+1,b,bits w,chain C w) x (fresh p t)
+    p t (run p t) = actOn C (s+1,b,bits w,chain C w) x (fresh p t) B
 
-private theorem scanned (D : Drives C e c M p) (scans : Diagram.Scans R e c)
+private theorem scanned (D : Drives C e c M p B) (scans : Diagram.Scans R e c)
     (d : Round C c hp s) :
     ∃ (a : Diagram.Decision) (k : ℕ), d.time < k ∧
       (Machine.watch (publication hp)).Sound (history p k) ∧ out p k = out p d.time ∧
@@ -71,11 +72,11 @@ private theorem scanned (D : Drives C e c M p) (scans : Diagram.Scans R e c)
   let a := Diagram.readDecision e (top (history p k))
   exact ⟨a,k,ret.later,ret.sound,ret.stem,ret.pile,ok,D.scan k (run p k) (run p d.time) j n ret.event⟩
 
-theorem Drives.prepare (D : Drives C e c M p) (scans : Diagram.Scans R e c)
+theorem Drives.prepare (D : Drives C e c M p B) (scans : Diagram.Scans R e c)
     (d : Round C c hp s) :
     ∃ (a : Diagram.Decision), ∃ u x, d.time < u ∧ out p u = out p d.time ∧
       Guess.Control.Good R (s,bits d.entries) a ∧
-      Action C hp s u (d.entries.take a.1) (chooseBit d.phase d.entries.length a) x := by
+      Action C hp s u (d.entries.take a.1) (chooseBit d.phase d.entries.length a) x B := by
   obtain ⟨a,k,lt,sound,stem,pile,ok,first⟩ := scanned D scans d
   let w := d.entries
   let v := w.take a.1
