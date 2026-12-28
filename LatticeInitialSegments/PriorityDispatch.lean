@@ -8,7 +8,8 @@ namespace LIS.Full.Splitting.Priority
 open Guess Machine Cover Encodable
 set_option synthInstance.maxSize 4096
 
-structure Drives (C : Routes) (e : ℕ) (c : Program) (M : Engine) (p : Policy) : Prop where
+structure Drives (C : Routes) (e : ℕ) (c : Program) (M : Engine) (p : Policy)
+    (B : Strategy := plain) : Prop where
   checked : Checked p
   handle : Handler M 3 p
   recover : Recovers 3 p
@@ -21,11 +22,12 @@ structure Drives (C : Routes) (e : ℕ) (c : Program) (M : Engine) (p : Policy) 
     p t x = Repair.step 2 (lookup C (plan d (Diagram.readDecision e (top x.2)))) t x
   repair : ∀ t x (l : Plan) y (w : Word), top x.2 =
     (((none,([],Repair.active (lookup C l).2.2)),Repair.tag 2 (lookup C l),[encode w],y),none) →
-    p t x = actOn C l w x.1.1.length
+    p t x = actOn C l w x.1.1.length B
   ok : ∀ t x (a : Task), TrialJump.key (top x.2) = (3+4,encode ((encode a,none) : Reply)) →
     p t x = delivered c a x
   exit : ∀ t x (b : Reply), TrialJump.key (top x.2) = (3+6,encode b) →
     p t x = exitCall C c b x.1.1.length
+  answer : ∀ t x, (TrialJump.key (top x.2)).1 = 11 → p t x = B.answer (top x.2)
 
 variable {C : Routes} {e : ℕ} {c : Program} {M : Engine} {T : TreeTest} {t : ℕ} {x : Config}
 
@@ -35,11 +37,11 @@ private theorem repair_safe (d : Repair.Target) : (Repair.step 2 d t x).1.1 ≠ 
   · exact (by decide : (2 : ℕ) ≠ 4)
   · exact Nat.zero_ne_add_one 3
 
-private theorem action_safe (l : Plan) (y : Word) (i : ℕ) : (actOn C l y i).1.1 ≠ 4 := by
+private theorem action_safe (B : Strategy) (l : Plan) (y : Word) (i : ℕ) : (actOn C l y i B).1.1 ≠ 4 := by
   simp only [actOn,Bool.cond_eq_ite]
   split
   · exact (by decide : (1 : ℕ) ≠ 4)
-  · exact Nat.zero_ne_add_one 3
+  · exact B.start_safe _
 
 private theorem done_safe (d : Task) : (delivered c d x).1.1 ≠ 4 := by
   simp only [delivered,Bool.cond_eq_ite]
@@ -59,11 +61,11 @@ private theorem early {q : Policy} {j : ℕ}
   simp only [Cover.serve,policy,Engine.serve,drive,Cover.recover,mount,key]
   repeat' rw [ite_eq_right (by omega)]
 
-theorem drives (C : Routes) (e : ℕ) (c : Program) (M : Engine) (T : TreeTest) :
-    Drives C e c M (scheduler C e c M T) := by
-  let q := Repair.serve 2 (TrialJump.serve 1 c (dispatch C e c))
-  obtain ⟨safe,H,A,B⟩ := system_spec M T 3 q
-  refine ⟨safe,H,A,B,?_,?_,?_,?_,?_,?_,?_⟩
+theorem drives (C : Routes) (e : ℕ) (c : Program) (M : Engine) (T : TreeTest)
+    (B : Strategy := plain) : Drives C e c M (scheduler C e c M T B) B := by
+  let q := Repair.serve 2 (TrialJump.serve 1 c (dispatch C e c B))
+  obtain ⟨safe,H,A,mounts⟩ := system_spec M T 3 q
+  refine ⟨safe,H,A,mounts,?_,?_,?_,?_,?_,?_,?_,?_⟩
   · have key : (TrialJump.key (top Machine.start.2)).1 = 0 := by decide
     unfold scheduler system
     refine T.pass 3 (ins := beginScan c initial) ?_ (Nat.zero_ne_add_one 3)
@@ -91,7 +93,7 @@ theorem drives (C : Routes) (e : ℕ) (c : Program) (M : Engine) (T : TreeTest) 
     rw [early key (by decide)]
     simp [Repair.serve,Repair.waiting,TrialJump.serve,dispatch,key,no,old]
   · intro t x l y w h
-    refine T.pass 3 ?_ (action_safe _ _ _)
+    refine T.pass 3 ?_ (action_safe B _ _ _)
     have key : (TrialJump.key (top x.2)).1 = 2 := by
       simp only [h,TrialJump.key,Repair.tag,unpack_encode]
     rw [early key (by decide)]
@@ -108,5 +110,9 @@ theorem drives (C : Routes) (e : ℕ) (c : Program) (M : Engine) (T : TreeTest) 
     refine T.pass 3 ?_ (exit_safe _ _)
     rw [passes_exit _ _ _ h]
     simp [mount,Repair.serve,Repair.waiting,TrialJump.serve,dispatch,reply,h,unpack_encode]
+  · intro t x h
+    refine T.pass 3 ?_ (B.answer_safe _)
+    simp [Cover.serve,policy,Engine.serve,drive,Cover.recover,mount,h,
+      Repair.serve,Repair.waiting,TrialJump.serve,dispatch]
 
 end LIS.Full.Splitting.Priority

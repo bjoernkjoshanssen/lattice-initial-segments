@@ -7,8 +7,8 @@ namespace LIS.Full.Splitting.Priority
 open Guess Machine Cover Encodable
 set_option synthInstance.maxSize 4096
 
-theorem actOn_comp (C : Routes) :
-    Computable (fun z : Plan × Word × ℕ => actOn C z.1 z.2.1 z.2.2) := by
+theorem actOn_comp (C : Routes) (B : Strategy := plain) :
+    Computable (fun z : Plan × Word × ℕ => actOn C z.1 z.2.1 z.2.2 B) := by
   let A := Plan × Word × ℕ
   have v : Primrec (fun z : A => z.1.2) := .comp .snd .fst
   have o := Primrec.fst.comp (.comp .snd v)
@@ -23,7 +23,7 @@ theorem actOn_comp (C : Routes) :
   have start := (install_pr C).to_comp.comp (s.to_comp.pair (u.to_comp.pair (g.to_comp.pair
     (args.to_comp.pair ((top_comp.comp u.to_comp).pair (.comp .snd .snd))))))
   exact Computable.cond (Primrec.option_isSome.comp (.comp .fst v)).to_comp start
-    (extend_pr.comp (s.pair (o.pair (f.pair x)))).to_comp
+    (B.start_comp.comp (s.pair (o.pair (f.pair x))).to_comp)
 
 theorem restart_pr (C : Routes) (c : Program) :
     Primrec (restartJob C c) := by
@@ -60,7 +60,8 @@ theorem exitCall_pr (C : Routes) (c : Program) : Primrec₂ (exitCall C c) := by
       ((Primrec.option_getD.comp a (.const 0)).pair .snd))
   · exact (beginScan_pr c).comp d
 
-theorem dispatch_comp (C : Routes) (e : ℕ) (c : Program) : Computable₂ (dispatch C e c) := by
+theorem dispatch_comp (C : Routes) (e : ℕ) (c : Program) (B : Strategy := plain) :
+    Computable₂ (dispatch C e c B) := by
   let A := ℕ × Config
   have v : Primrec (fun z : A => top z.2.2) := top_pr.comp (.comp .snd .snd)
   have k := Primrec.fst.comp (TrialJump.key_pr.comp v)
@@ -71,19 +72,20 @@ theorem dispatch_comp (C : Routes) (e : ℕ) (c : Program) : Computable₂ (disp
   have d := (unpack_pr (A := Job)).comp (.comp .fst (TrialJump.data_pr.comp v))
   have l := plan_pr.comp d ((Diagram.read_pr e).comp v)
   have one := (Repair.step_comp 2).comp (((lookup_pr C).comp l).to_comp.pair Computable.id)
-  have two := (actOn_comp C).comp (((unpack_pr (A := Plan)).comp
+  have two := (actOn_comp C B).comp (((unpack_pr (A := Plan)).comp
     (.comp .fst (Repair.target_pr.comp v))).pair (((unpack_pr (A := Word)).comp
       (TrialJump.trial_pr.comp v)).pair i)).to_comp
   have ok := (delivered_comp c).comp (unpack_pr.comp (.comp .fst b)).to_comp .snd
   have done := ((exitCall_pr C c).comp b i).to_comp
   refine (Computable.cond (test 1) one (Computable.cond (test 2) two
     (Computable.cond (test (3+4)) ok
-      (Computable.cond (test (3+6)) done (.const (beginScan c initial)))))).of_eq ?_
+      (Computable.cond (test (3+6)) done
+        (Computable.cond (test 11) (B.answer_comp.comp v.to_comp) (.const (beginScan c initial))))))).of_eq ?_
   intro z
   simp only [dispatch,data,Diagram.word,id,Bool.cond_eq_ite,decide_eq_true_eq]
 
-theorem scheduler_comp (C : Routes) (e : ℕ) (c : Program) (M : Engine) (T : TreeTest) :
-    Computable₂ (scheduler C e c M T) :=
-  system_comp _ _ _ (Repair.serve_comp (TrialJump.serve_comp (dispatch_comp C e c)))
+theorem scheduler_comp (C : Routes) (e : ℕ) (c : Program) (M : Engine) (T : TreeTest)
+    (B : Strategy := plain) : Computable₂ (scheduler C e c M T B) :=
+  system_comp _ _ _ (Repair.serve_comp (TrialJump.serve_comp (dispatch_comp C e c B)))
 
 end LIS.Full.Splitting.Priority

@@ -41,13 +41,46 @@ def extended (z : ℕ × Node × Chain × Word) :=
 def request (z : ℕ × Chain × Word × ℕ) := askRoom 3 z.1 z.2.1 z.2.2.1 z.2.2.2
 def extend (s : ℕ) (o : Node) (f : Chain) (x : Word) := request (extended (s,o,f,x))
 
-noncomputable def actOn (C : Routes) (l : Plan) (x : Word) (i : ℕ) :=
+theorem extended_pr : Primrec extended := by
+  let A := ℕ × Node × Chain × Word
+  have g : Primrec (fun z : A => z.2.2.1) := .comp .fst (.comp .snd .snd)
+  have x : Primrec (fun z : A => z.2.2.2) := .comp .snd (.comp .snd .snd)
+  have d := Primrec.fst.pair ((Primrec.const false).pair ((Primrec.fst.comp .snd).pair g))
+  have h : Primrec (fun z : A => encode ((((z.1,false,z.2.1,z.2.2.1),z.2.2.2 ++ [0])) : Task)) :=
+    Primrec.encode.comp (d.pair (Primrec.list_append.comp x (.const ([0] : Word))))
+  exact h.pair (g.pair (x.pair (.comp .succ (.comp .list_length x))))
+
+theorem extend_pr : Primrec (fun z : ℕ × Node × Chain × Word =>
+    extend z.1 z.2.1 z.2.2.1 z.2.2.2) :=
+  (show Primrec request from askRoom_pr 3).comp extended_pr
+
+/-- A strategy chooses the extension to request on a clean resume.
+It may issue a monitored question and use tag 11 for the reply.
+Only the recursive controller publishes. -/
+structure Strategy where
+  start : ℕ × Node × Chain × Word → Instruction
+  answer : Event → Instruction
+  start_comp : Computable start
+  answer_comp : Computable answer
+  start_safe : ∀ z, (start z).1.1 ≠ 4
+  answer_safe : ∀ v, (answer v).1.1 ≠ 4
+
+def plain : Strategy where
+  start z := extend z.1 z.2.1 z.2.2.1 z.2.2.2
+  answer _ := note (0,[]) 0 0
+  start_comp := extend_pr.to_comp
+  answer_comp := .const _
+  start_safe _ := Nat.zero_ne_add_one 3
+  answer_safe _ := Nat.zero_ne_add_one 3
+
+noncomputable def actOn (C : Routes) (l : Plan) (x : Word) (i : ℕ)
+    (A : Strategy := plain) :=
   let o := l.2.2.1
   let f := l.2.2.2
   let z := (o,l.2.1.getD false)
   bif l.2.1.isSome then
     install C l.1 (child z) (Cover.edge z x :: f) (o.length,[]) (num (⊤ : Stage (child z))) i
-  else extend l.1 o f x
+  else A.start (l.1,o,f,x)
 
 def restart (C : Routes) (c : Program) (s r i : ℕ) :=
   let a := (notice r).2.2.1
@@ -66,18 +99,20 @@ def exitCall (C : Routes) (c : Program) (b : Reply) (i : ℕ) :=
 
 def data (v : Event) := (unpack (TrialJump.dataOf v).1 : Job)
 
-noncomputable def dispatch (C : Routes) (e : ℕ) (c : Program) : Policy := fun t z =>
+noncomputable def dispatch (C : Routes) (e : ℕ) (c : Program) (A : Strategy := plain) : Policy := fun t z =>
   let v := top z.2
   let k := (TrialJump.key v).1
   let i := z.1.1.length
   if k = 1 then Repair.step 2 (lookup C (plan (data v) (Diagram.readDecision e v))) t z
-  else if k = 2 then actOn C (unpack (Repair.target v).1) (Diagram.word v) i
+  else if k = 2 then actOn C (unpack (Repair.target v).1) (Diagram.word v) i A
   else if k = 3+4 then delivered c (unpack (reply z).1) z
   else if k = 3+6 then exitCall C c (reply z) i
+  else if k = 11 then A.answer v
   else beginScan c initial
 
-noncomputable def scheduler (C : Routes) (e : ℕ) (c : Program) (M : Engine) (T : TreeTest) :=
-  system M T 3 (Repair.serve 2 (TrialJump.serve 1 c (dispatch C e c)))
+noncomputable def scheduler (C : Routes) (e : ℕ) (c : Program) (M : Engine) (T : TreeTest)
+    (A : Strategy := plain) :=
+  system M T 3 (Repair.serve 2 (TrialJump.serve 1 c (dispatch C e c A)))
 
 theorem beginScan_pr (c : Program) : Primrec (beginScan c) :=
   (Diagram.scan_pr 1 c).comp .encode (.pair .fst (.comp .fst (.comp .snd .snd)))
@@ -112,18 +147,5 @@ theorem install_pr (C : Routes) :
     ((Primrec.const (none : Option Bool)).pair (Primrec.option_some.comp info)))) g
   have job := Primrec.fst.pair ((Primrec.const true).pair (n.pair f))
   exact (allocate_pr 3).comp (Primrec.encode.comp (job.pair (.const ([] : Word)))) n
-
-theorem extended_pr : Primrec extended := by
-  let A := ℕ × Node × Chain × Word
-  have g : Primrec (fun z : A => z.2.2.1) := .comp .fst (.comp .snd .snd)
-  have x : Primrec (fun z : A => z.2.2.2) := .comp .snd (.comp .snd .snd)
-  have d := Primrec.fst.pair ((Primrec.const false).pair ((Primrec.fst.comp .snd).pair g))
-  have h : Primrec (fun z : A => encode ((((z.1,false,z.2.1,z.2.2.1),z.2.2.2 ++ [0])) : Task)) :=
-    Primrec.encode.comp (d.pair (Primrec.list_append.comp x (.const ([0] : Word))))
-  exact h.pair (g.pair (x.pair (.comp .succ (.comp .list_length x))))
-
-theorem extend_pr : Primrec (fun z : ℕ × Node × Chain × Word =>
-    extend z.1 z.2.1 z.2.2.1 z.2.2.2) :=
-  (show Primrec request from askRoom_pr 3).comp extended_pr
 
 end LIS.Full.Splitting.Priority

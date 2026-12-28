@@ -12,24 +12,34 @@ set_option synthInstance.maxSize 4096
 variable {C : Routes} {R : Test} {p : Policy} {hp : Computable₂ p} {M : Engine}
   {c : Program} {e t u s : ℕ} {w v : Entries} {x : Word} {b q : Bool}
 
+theorem Drives.choose {B : Strategy} {y : Word} (D : Drives C e c M p B) (valid : Valid C hp w)
+    (legal : (Switch.space (bits w)).Legal y) (pre : x <+: y) (ne : x ≠ y)
+    (ok : Granted hp 3 (encode ((job C (s+1) false w,y) : Task))
+      u t (chain C w) (bits w) x y.length) :
+    ∃ f : Round C c hp (s+1), f.time = t+1 ∧ f.phase = false ∧ f.entries = w ∧ f.input = y ∧
+      (out p u).length < (out p f.time).length := by
+  obtain ⟨pos,same,grant,key⟩ := ok
+  let a : Task := (job C (s+1) false w,y)
+  have go := D.ok t (run p t) a key
+  have next : p t (run p t) = commit 3 (encode a,none) (chain C w) y (run p t) := go
+  obtain ⟨ready,big,back⟩ := pos.choose grant legal pre le_rfl next
+  have ins := D.exit (t+1) (run p (t+1)) _ back
+  simp only [exitCall,unpack_encode,Option.isSome_none,Bool.cond_false] at ins
+  refine ⟨⟨t+1,w,false,y,valid,ready,ins,by simp⟩,rfl,rfl,rfl,rfl,?_⟩
+  rw [← same]
+  exact big ne
+
 theorem Drives.success (D : Drives C e c M p) (valid : Valid C hp w)
     (ok : Granted hp 3 (encode ((job C (s+1) false w,x ++ [0]) : Task))
       u t (chain C w) (bits w) x (x.length+1)) :
     ∃ f : Round C c hp (s+1), f.time = t+1 ∧ f.phase = false ∧ f.entries = w ∧
       (out p u).length < (out p f.time).length := by
-  obtain ⟨pos,same,grant,key⟩ := ok
-  let a : Task := (job C (s+1) false w,x ++ [0])
-  have go := D.ok t (run p t) a key
-  have legal := (Switch.space (bits w)).append_legal pos.ready.legal
+  have legal := (Switch.space (bits w)).append_legal ok.1.ready.legal
     (show ((Switch.space (bits w)).shift x.length).Legal [0] from
       ((Switch.space (bits w)).shift x.length).zero_mem 1)
-  have next : p t (run p t) = commit 3 (encode a,none) (chain C w) (x ++ [0]) (run p t) := go
-  obtain ⟨ready,big,back⟩ := pos.choose grant legal (List.prefix_append _ _) (by simp) next
-  have ins := D.exit (t+1) (run p (t+1)) _ back
-  simp only [exitCall,unpack_encode,Option.isSome_none,Bool.cond_false] at ins
-  refine ⟨⟨t+1,w,false,x ++ [0],valid,ready,ins⟩,rfl,rfl,rfl,?_⟩
-  rw [← same]
-  exact big (by simp)
+  obtain ⟨f,eq,q,z,_,big⟩ := D.choose valid legal (List.prefix_append _ _) (by simp)
+    (by simpa only [List.length_append,List.length_singleton] using ok)
+  exact ⟨f,eq,q,z,big⟩
 
 theorem Drives.resume (D : Drives C e c M p) (d : Round C c hp s)
     (lt : d.time < t) (same : out p t = out p d.time) (phase : d.phase = true)
