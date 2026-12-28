@@ -55,7 +55,7 @@ theorem Valid.locate (h : Valid C hp w) (mem : writer o i r src a :: g <:+ chain
 theorem Valid.replace (h : Valid C hp (v ++ [(b,d)])) (new : Slot)
     (node : new.node = d.node) (index : new.index = d.index) (parent : new.older = d.older)
     (base : (Switch.space new.node).Legal new.base) (why : Justified C hp new) :
-    Valid C hp (v ++ [(b,new)]) := by
+    Valid C hp (v ++ [(b,new)]) ∧ bits (v ++ [(b,new)]) = new.node := by
   generalize eq : v ++ [(b,d)] = z at h
   cases h with
   | empty => simp at eq
@@ -63,7 +63,8 @@ theorem Valid.replace (h : Valid C hp (v ++ [(b,d)])) (new : Slot)
     have len : v.length = w.length := by simpa using congrArg List.length eq
     obtain ⟨rfl,e⟩ := List.append_inj eq len
     obtain ⟨rfl,rfl⟩ := Prod.mk.inj (List.cons.inj e).1
-    exact .push old _ x _ legal (node.trans o) (index.trans i) (parent.trans f) base why
+    refine ⟨.push old _ x _ legal (node.trans o) (index.trans i) (parent.trans f) base why,?_⟩
+    simp [node,o,bits,child]
 
 /-- The saved attempt, read from the ticket without searching for a
 matching element in a possibly different lattice. -/

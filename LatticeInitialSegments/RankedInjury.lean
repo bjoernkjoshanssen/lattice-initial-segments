@@ -41,6 +41,13 @@ private theorem snoc (clean : Clean R s w) (ok : j = true → Pass R s w) (a : A
   obtain ⟨rfl,e⟩ := List.append_inj (here.eq_of_length (by simp [eq])) eq
   exact ok (congrArg Prod.fst (List.cons.inj e.symm).1)
 
+theorem clean_replace (clean : Clean R s w) (pre : v ++ [(j,a)] <+: w) (b : A) :
+    Clean R s (v ++ [(j,b)]) := by
+  refine snoc (fun u x e => clean u x (e.trans ((List.prefix_append _ _).trans pre))) ?_ b
+  intro eq
+  subst j
+  exact clean v a pre
+
 theorem Step.clean (h : Step R rank s w p z q) : Clean R s z := by
   cases h with
   | interrupt _ _ _ _ _ _ clean => exact clean
