@@ -28,3 +28,4 @@ public import LatticeInitialSegments.ResumeCall
 public import LatticeInitialSegments.ExtensionPolicy
 public import LatticeInitialSegments.StackCapture
 public import LatticeInitialSegments.FeedbackConvergence
+public import LatticeInitialSegments.DiagramSegment

@@ -515,8 +515,9 @@ The declarations in this section use the namespace `LIS.Guess`.
 
 The target here is to realize every Σ⁰₃-presentable bounded upper semilattice
 as [0, g] for some g < 0′. The theorem at the top of this README still requires
-x ≥ 0″. The following results address local computation, the call stack,
-and revision in the new construction.
+x ≥ 0″. The changing-lattice test below gives a projection map preserving
+both bounds and joins. Order reflection, capture of every lower degree and
+strict avoidance still require the full priority construction.
 
 ### Local computation
 
@@ -686,6 +687,45 @@ the parent publish that row. A computation on the row overturns the answer.
 The instructions that produced the row disappear from the history, the
 row survives, and the restored child publishes its own root.
 
+### Changing finite lattices on the machine
+
+[LIS.Full.Diagram.Pilot.projections](LatticeInitialSegments/DiagramDegrees.lean)
+runs the entire diagram for any nontrivial Σ⁰₃-presentable bounded upper
+semilattice L. The policy starts with an empty history. After each new or
+replacement switch it waits for the image of the one-letter word [0] and
+commits the new suffix. This is a test of the scheduler with a simple
+growth instruction in place of the degree requirements.
+
+* [JumpReturn.lean](LatticeInitialSegments/JumpReturn.lean) runs a partial
+  0′-recursive action on its promised inputs. A finite trial specifies a
+  use and a stage of the jump approximation. The monitor rejects a missing
+  answer or a later change below the use. This lets
+  [DiagramScan.lean](LatticeInitialSegments/DiagramScan.lean) reuse the
+  bounded scan from forcing at every node.
+* [StandardSwitch.lean](LatticeInitialSegments/StandardSwitch.lean) and
+  [SwitchProgram.lean](LatticeInitialSegments/SwitchProgram.lean) keep
+  the standard product at every node. If an embedding of the next letter
+  needs a later table in the older product, zeros are inserted immediately
+  before that letter. The empty word maps to the prescribed stem. The
+  projection equivalence uses the actual transition map, even when two
+  labels acquire the same image.
+* An erroneous jump trial causes revision. A genuine failure of a positive
+  diagram guess changes the switch at the **current** physical stem.
+  [DiagramCall.lean](LatticeInitialSegments/DiagramCall.lean) proves that
+  the machine retires younger writers, finds the current preimage in the
+  saved route and continues at the correct logical round. The preimage
+  search only needs a published image of that stem.
+* [DiagramFactors.lean](LatticeInitialSegments/DiagramFactors.lean) proves
+  that this last condition persists when a legal image is committed in
+  the youngest route. It suffices to factor adjacent routes through
+  partial logs satisfying the finite tree laws. This invariant survives
+  installing a growing frame, truncating the stack and changing lattices.
+* [DiagramTraversal.lean](LatticeInitialSegments/DiagramTraversal.lean)
+  verifies the infinite test. The logical rounds occur at strictly
+  increasing sound stages of one computable run. Lemma 4.3 gives
+  unbounded growth and stabilization of each saved route along the true
+  path. The policy never has to recognize these stages.
+
 ### From permanent commitments to degrees
 
 [MachineLimit.lean](LatticeInitialSegments/MachineLimit.lean) proves that
@@ -697,10 +737,29 @@ tree laws and no conflict modulo k above its root, the proof recovers the
 source branch and identifies the degree of a total output on G with the
 corresponding projection. Totality of the parent tree follows in the proof.
 
-What remains is to schedule the requirements and recursive requests for
-coverage uniformly as the finite presentation changes, and prove growth,
-coverage and the necessary promises on the surviving attempts. The
-embedding still needs order reflection, and avoidance must give g < 0′.
+[DiagramFusion.lean](LatticeInitialSegments/DiagramFusion.lean) recovers
+compatible source paths from the surviving routes. Given unbounded growth,
+the intermediate factors on the true path are total, even if they were
+initially partial. The projection degrees therefore agree under all the
+transition maps and give a well-defined map from L to [0, deg(G)].
+
+[DiagramSegment.lean](LatticeInitialSegments/DiagramSegment.lean) connects
+a covered splitting attempt to this map. Its theorem
+`LIS.Full.Diagram.Paths.initialSegment` gives the desired isomorphism and
+strict bound **conditional on** three requirements.
+
+* **D**. Every reduction between two projections at the same depth
+  must be witnessed by the order at some later depth.
+* **S**. Every numbered functional total on G has the degree of a
+  projection at some depth.
+* **N**. No numbered functional computes 0′ from G.
+
+The remaining task is to run these requirements together on the machine.
+In particular the splitting controller must work uniformly in the changing
+presentation, handle recursive requests for room and interruptions, and
+prove growth, coverage and the no-conflict promises on surviving attempts.
+The test policy alone gives no guarantee that distinct labels have distinct
+degrees.
 
 ## Separate question about the limit algebra
 
