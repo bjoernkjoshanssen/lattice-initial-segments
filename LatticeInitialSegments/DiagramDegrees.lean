@@ -64,7 +64,7 @@ private theorem at_stage (a : L) :
   induction x using Quotient.inductionOn with
   | _ x => exact ⟨x.1,x.2,rfl⟩
 
-private theorem common (a b : L) :
+theorem common (a b : L) :
     ∃ n, ∃ k l : Stage (path R n), a = iso (cell ⟨n,k⟩) ∧ b = iso (cell ⟨n,l⟩) := by
   obtain ⟨i,k,rfl⟩ := at_stage iso a
   obtain ⟨j,l,rfl⟩ := at_stage iso b
