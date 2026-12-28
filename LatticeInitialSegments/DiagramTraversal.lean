@@ -88,7 +88,7 @@ theorem traversal (compiler : Switch.Compiles gen) (scans : Scans R e c)
     rw [clock s] at g
     exact g
   refine ⟨⟨fun s => (f s).time,books,flags,strictMono_nat_of_lt_succ (fun s => (inc s).1),
-    rounds,fun s => (f s).ready.clean,fun s => (f s).ready.positions,?_⟩,fun s => (f s).chain⟩
+    Ranked.Projects.of_run rounds,fun s => (f s).ready.clean,fun s => (f s).ready.positions,?_⟩,fun s => (f s).chain⟩
   intro n
   obtain ⟨s,bitsEq,_⟩ := rounds.lemma43 n
   have eq : (f s).job.2.2.1.length = n+1 := by

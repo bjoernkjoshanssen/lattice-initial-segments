@@ -1,5 +1,6 @@
 module
 public import LatticeInitialSegments.DiagramCall
+public import LatticeInitialSegments.RankedStability
 public import LatticeInitialSegments.StackBranch
 
 /-! Extract surviving routes from any realization of the logical rounds.
@@ -18,7 +19,7 @@ structure Trace (R : Test) (hp : Computable₂ p) where
   book : ℕ → Book
   flag : ℕ → Bool
   increasing : StrictMono time
-  rounds : Guess.Run R (fun s => (book s).1) flag
+  rounds : Ranked.Projects R (fun s => (book s).1) flag
   clean : ∀ s, (watch (publication hp)).Sound (history p (time s))
   aligned : ∀ s, Aligned (publication hp) (book s) (out p (time s))
   growth : ∀ n, ∃ s, n < (out p (time s)).length
@@ -47,7 +48,7 @@ corrections below that bit preserve this description literally. -/
 theorem exists_stable (n : ℕ) :
     ∃ r k, ∀ s ≥ k, n < (T.book s).1.length ∧
       (bits (T.book s).1).take n = path R n ∧ route (T.book s) n = r := by
-  obtain ⟨k,eq,_,later,_⟩ := T.rounds.lemma43 n
+  obtain ⟨k,_,eq,later,_⟩ := T.rounds.depth (n+1)
   change bits (T.book k).1 = path R (n+1) at eq
   have len : (T.book k).1.length = n+1 := by simpa [bits] using congrArg List.length eq
   have lt : n < (T.book k).1.length := by omega
